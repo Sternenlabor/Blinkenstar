@@ -17,6 +17,34 @@
 #ifndef BUTTON_BROWSE_COOLDOWN_MS
 #define BUTTON_BROWSE_COOLDOWN_MS 75UL
 #endif
+#ifdef ENABLE_LOW_BATTERY_LOCKOUT
+#ifndef LOW_BATTERY_SLEEP_MV
+#define LOW_BATTERY_SLEEP_MV 3200UL
+#endif
+#ifndef LOW_BATTERY_WAKE_MV
+#define LOW_BATTERY_WAKE_MV 3450UL
+#endif
+#if LOW_BATTERY_WAKE_MV <= LOW_BATTERY_SLEEP_MV
+#error LOW_BATTERY_WAKE_MV must be greater than LOW_BATTERY_SLEEP_MV
+#endif
+#ifndef LOW_BATTERY_CHECK_LOOP_DIVIDER
+#define LOW_BATTERY_CHECK_LOOP_DIVIDER 0xFF
+#endif
+#ifndef LOW_BATTERY_CONFIRMATION_SAMPLES
+#define LOW_BATTERY_CONFIRMATION_SAMPLES 3
+#endif
+#ifndef LOW_BATTERY_ICON_FLASH_MS
+#define LOW_BATTERY_ICON_FLASH_MS 700U
+#endif
+#ifndef LOW_BATTERY_BANDGAP_ADC_CHANNEL
+#define LOW_BATTERY_BANDGAP_ADC_CHANNEL 0x0E
+#endif
+#ifndef LOW_BATTERY_BANDGAP_MV
+#define LOW_BATTERY_BANDGAP_MV 1100UL
+#endif
+#define LOW_BATTERY_SLEEP_ADC ((LOW_BATTERY_BANDGAP_MV * 1024UL + (LOW_BATTERY_SLEEP_MV - 1UL)) / LOW_BATTERY_SLEEP_MV)
+#define LOW_BATTERY_WAKE_ADC ((LOW_BATTERY_BANDGAP_MV * 1024UL) / LOW_BATTERY_WAKE_MV)
+#endif
 
 class System
 {
@@ -44,6 +72,10 @@ public:
 private:
     uint16_t want_shutdown = 0; // Track long-press duration
     uint16_t both_pressed_stable = 0; // Stability gate for simultaneous press
+#ifdef ENABLE_LOW_BATTERY_LOCKOUT
+    uint8_t low_battery_check_divider_ = LOW_BATTERY_CHECK_LOOP_DIVIDER;
+    uint8_t low_battery_low_samples_ = 0;
+#endif
 #if defined(JP1_DEBUG_SERIAL) && !defined(JP1_DEBUG_NO_HEARTBEAT)
     uint32_t debug_heartbeat_at_ms = 0;
 #if defined(ENABLE_MODEM) && defined(JP1_DEBUG_TONE_DIAG)
@@ -77,6 +109,30 @@ private:
     uint32_t diag_boot_end_ms = 0;
     uint8_t diag_reset_cause = 0;
 #endif
+#endif
+
+#ifdef ENABLE_LOW_BATTERY_LOCKOUT
+    /**
+     * Measure the internal bandgap with AVCC as the ADC reference.
+     *
+     * @returns Raw ADC count for the internal bandgap channel, or zero when no valid sample was captured.
+     */
+    uint16_t readBandgapAdc_();
+
+    /**
+     * Periodically enter low-battery lockout after repeated low supply readings.
+     */
+    void checkLowBattery_();
+
+    /**
+     * Disable high-current subsystems and sleep between recovery-voltage checks.
+     */
+    void lowBatteryShutdown_();
+
+    /**
+     * Briefly show the empty-battery wake-failure indicator.
+     */
+    void flashLowBatteryIcon_();
 #endif
 };
 

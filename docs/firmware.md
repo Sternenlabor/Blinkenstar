@@ -8,6 +8,8 @@ The checked-in public firmware environments are:
   Normal receive/store firmware for the board.
 - `debugwire`
   The same runtime with debugWIRE-oriented settings for bring-up.
+- `release-liion`
+  Li-ion low-battery lockout firmware. It extends the normal release receiver but disables EEPROM storage so the lockout code fits in the ATtiny88 flash budget.
 - `jp1debug`
   RX diagnostic firmware with JP1 serial logging, reduced display/storage features to save SRAM, and extra modem threshold tuning for bench debugging.
 - `hwdiag`
@@ -132,6 +134,15 @@ In `release`:
 - finite-repeat stored animations now honor their encoded pause and repeat count before auto-advancing to the next stored pattern
 - holding both buttons shuts the board down
 - holding both buttons during power connection clears storage
+
+In `release-liion`:
+
+- receive mode is always on
+- EEPROM storage and stored-pattern browsing are disabled to make room for the low-battery lockout code
+- the low-battery thresholds are configured in [`platformio.ini`](../firmware/platformio.ini) as `LOW_BATTERY_SLEEP_MV` and `LOW_BATTERY_WAKE_MV`
+- VCC is inferred by measuring the internal 1.1 V bandgap with AVCC as the ADC reference, so no external divider is required
+- after repeated low readings, the firmware stops the modem, disables the display, powers down ADC/SPI/TWI/Timer1, and sleeps until a button pin-change wakes it for another voltage check
+- when a wake attempt is still below the recovery threshold, the matrix briefly flashes an empty battery icon and then returns to low-power sleep
 
 In `jp1debug`:
 

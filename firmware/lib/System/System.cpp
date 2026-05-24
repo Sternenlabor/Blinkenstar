@@ -141,6 +141,12 @@ static void playShutdownAnimation()
     }
 }
 
+#ifdef ENABLE_LOW_BATTERY_LOCKOUT
+static const uint8_t PROGMEM lowBatteryIconColumns_[] = {
+    0xFF, 0x81, 0xBD, 0xBD, 0xBD, 0x81, 0xE7, 0xFF
+};
+#endif
+
 #if defined(ENABLE_MODEM) && defined(RX_ALWAYS_ON) && defined(NO_BOOT_MESSAGE) && !defined(DIAG_RX)
 /**
  * Show the lightweight RX standby border used by low-RAM debug builds.
@@ -319,6 +325,10 @@ void System::loop()
 {
 #if (defined(ENABLE_MODEM) && !defined(RX_NO_STORAGE)) || (defined(JP1_DEBUG_SERIAL) && !defined(JP1_DEBUG_NO_HEARTBEAT))
     const unsigned long loop_now = millis();
+#endif
+
+#ifdef ENABLE_LOW_BATTERY_LOCKOUT
+    checkLowBattery_();
 #endif
 
 #if defined(JP1_DEBUG_SERIAL) && !defined(JP1_DEBUG_NO_HEARTBEAT)
@@ -603,6 +613,158 @@ void System::loop()
     }
 #endif
 }
+
+#ifdef ENABLE_LOW_BATTERY_LOCKOUT
+/**
+ * Measure the internal bandgap with AVCC as ADC reference.
+ *
+ * @returns Raw ADC count for the bandgap channel, or zero when no valid ADC sample was captured.
+ */
+uint16_t System::readBandgapAdc_()
+{
+    const uint8_t saved_sreg = SREG;
+    const uint8_t saved_admux = ADMUX;
+    const uint8_t saved_adcsra = ADCSRA;
+    const uint8_t saved_adcsrb = ADCSRB;
+    const uint8_t saved_prr = PRR;
+
+    cli();
+    power_adc_enable();
+    ADCSRA = 0;
+    ADCSRB = 0;
+    ADMUX = _BV(REFS0) | (LOW_BATTERY_BANDGAP_ADC_CHANNEL & 0x0F);
+    ADCSRA = _BV(ADEN) | _BV(ADPS2) | _BV(ADPS1) | _BV(ADPS0);
+    ADCSRA |= _BV(ADIF);
+
+    ADCSRA |= _BV(ADSC);
+    while (ADCSRA & _BV(ADSC))
+    {
+    }
+    (void)ADC;
+
+    ADCSRA |= _BV(ADIF);
+    ADCSRA |= _BV(ADSC);
+    while (ADCSRA & _BV(ADSC))
+    {
+    }
+    const uint16_t adc = ADC;
+    ADCSRA |= _BV(ADIF);
+
+    ADMUX = saved_admux;
+    ADCSRB = saved_adcsrb;
+    ADCSRA = saved_adcsra;
+    PRR = saved_prr;
+    SREG = saved_sreg;
+
+    return adc;
+}
+
+/**
+ * Check the supply voltage on a slow cadence and enter lockout after repeated low samples.
+ */
+void System::checkLowBattery_()
+{
+    if (++low_battery_check_divider_ != 0)
+    {
+        return;
+    }
+
+    const uint16_t bandgap_adc = readBandgapAdc_();
+    if (bandgap_adc == 0)
+    {
+        low_battery_low_samples_ = 0;
+        return;
+    }
+
+    if (bandgap_adc >= LOW_BATTERY_SLEEP_ADC)
+    {
+        if (++low_battery_low_samples_ >= LOW_BATTERY_CONFIRMATION_SAMPLES)
+        {
+            low_battery_low_samples_ = 0;
+            lowBatteryShutdown_();
+            low_battery_check_divider_ = LOW_BATTERY_CHECK_LOOP_DIVIDER;
+        }
+        return;
+    }
+
+    low_battery_low_samples_ = 0;
+}
+
+/**
+ * Briefly show the empty-battery icon after a wake attempt below the recovery threshold.
+ */
+void System::flashLowBatteryIcon_()
+{
+    PRR &= (uint8_t)~_BV(PRTIM1);
+    display.enable();
+    display.clearColumns();
+    for (uint8_t col = 0; col < 8; ++col)
+    {
+        display.setColumn(col, pgm_read_byte(lowBatteryIconColumns_ + col));
+    }
+    delay(LOW_BATTERY_ICON_FLASH_MS);
+    display.disable();
+    PORTB = 0x00;
+    PORTD = 0x00;
+    PRR |= _BV(PRADC) | _BV(PRSPI) | _BV(PRTIM1) | _BV(PRTWI);
+}
+
+/**
+ * Power down board subsystems and sleep between recovery-threshold checks.
+ */
+void System::lowBatteryShutdown_()
+{
+    const uint8_t saved_prr = PRR;
+    DisplayState preLowBatteryDisplayState;
+
+    display.snapshotState(preLowBatteryDisplayState);
+#ifdef ENABLE_MODEM
+    if (modem_enabled)
+    {
+        modemReceiver.end();
+        modem_enabled = false;
+    }
+    modem_enable_at_ms = 0;
+#endif
+
+    display.disable();
+    PORTB = 0x00;
+    PORTD = 0x00;
+
+    PRR |= _BV(PRADC) | _BV(PRSPI) | _BV(PRTIM1) | _BV(PRTWI);
+
+    PCMSK1 |= _BV(3) | _BV(7);
+    PCICR |= _BV(PCIE1);
+
+    while (readBandgapAdc_() > LOW_BATTERY_WAKE_ADC)
+    {
+        PRR |= _BV(PRADC) | _BV(PRSPI) | _BV(PRTIM1) | _BV(PRTWI);
+        set_sleep_mode(SLEEP_MODE_PWR_DOWN);
+        sleep_enable();
+        cli();
+#if defined(BODS) && defined(BODSE)
+        sleep_bod_disable();
+#endif
+        interrupts();
+        sleep_cpu();
+        sleep_disable();
+        if (readBandgapAdc_() > LOW_BATTERY_WAKE_ADC)
+        {
+            flashLowBatteryIcon_();
+        }
+    }
+
+    PCMSK1 &= ~( _BV(3) | _BV(7) );
+    PRR = saved_prr;
+    power_adc_enable();
+
+    display.enable();
+    display.restoreState(preLowBatteryDisplayState);
+
+    low_battery_low_samples_ = 0;
+    low_battery_check_divider_ = LOW_BATTERY_CHECK_LOOP_DIVIDER;
+}
+#endif
 
 /**
  * Advance to the next stored pattern after a finite repeat cycle completes.

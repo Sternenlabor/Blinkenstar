@@ -42,6 +42,7 @@ The public PlatformIO environments are:
 
 - `release`: normal RX/store firmware for the board
 - `debugwire`: the same RX/store firmware, built for debugWIRE
+- `release-liion`: Li-ion low-battery lockout firmware with storage disabled to fit the ATtiny88 flash budget
 - `jp1debug`: RX diagnostic firmware with TX-only JP1 serial logs
 - `hwdiag`: button/display hardware diagnostic firmware
 

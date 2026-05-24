@@ -27,6 +27,7 @@ pio run -e release
 Other common builds:
 
 ```bash
+pio run -e release-liion
 pio run -e jp1debug
 pio run -e hwdiag
 ```
@@ -34,6 +35,7 @@ pio run -e hwdiag
 ## Current Build Status Notes
 
 - `release` is the normal firmware verification target
+- `release-liion` is the low-battery lockout target for unprotected Li-ion cells; it disables storage to fit flash
 - `jp1debug` is the main receive-side debug target
 - `hwdiag` is the low-risk hardware isolation target
 - `debugwire` currently exists but does not fit within flash in the checked-in tree

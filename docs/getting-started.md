@@ -56,6 +56,7 @@ From [`firmware/`](../firmware/):
 
 ```bash
 pio run -e release
+pio run -e release-liion
 pio run -e release -t upload
 pio run -e jp1debug
 pio run -e hwdiag

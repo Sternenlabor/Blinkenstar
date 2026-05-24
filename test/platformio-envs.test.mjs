@@ -30,7 +30,7 @@ function getEnvSection(name) {
  * Verify that only the supported consolidated firmware environments remain in the checked-in config.
  */
 test('platformio.ini exposes only the consolidated build environments', () => {
-    for (const name of ['release', 'debugwire', 'jp1debug', 'hwdiag']) {
+    for (const name of ['release', 'debugwire', 'release-liion', 'jp1debug', 'hwdiag']) {
         assert.ok(getEnvSection(name), `expected env:${name} to exist`)
     }
 
@@ -53,6 +53,26 @@ test('release upload programs the expected ATtiny88 fuses through avrdude', () =
     assert.match(release, /upload_flags =[\s\S]*?-P[\s\S]*?\$UPLOAD_PORT/)
     assert.match(release, /upload_flags =[\s\S]*?-c[\s\S]*?atmelice_isp/)
     assert.match(release, /upload_command = avrdude \$UPLOAD_FLAGS -U lfuse:w:0xee:m -U hfuse:w:0xdf:m -U efuse:w:0xff:m -U flash:w:\$SOURCE:i/)
+})
+
+/**
+ * Verify that Li-ion low-battery thresholds are explicit PlatformIO build settings.
+ */
+test('firmware environments expose configurable low-battery lockout voltages', () => {
+    const releaseLiion = getEnvSection('release-liion')
+    const hwdiag = getEnvSection('hwdiag')
+
+    assert.ok(releaseLiion, 'expected env:release-liion to exist')
+    assert.ok(hwdiag, 'expected env:hwdiag to exist')
+
+    for (const section of [releaseLiion, hwdiag]) {
+        assert.match(section, /-DENABLE_LOW_BATTERY_LOCKOUT/)
+        assert.match(section, /-DLOW_BATTERY_SLEEP_MV=3200UL/)
+        assert.match(section, /-DLOW_BATTERY_WAKE_MV=3450UL/)
+    }
+
+    assert.match(releaseLiion, /extends = env:release/)
+    assert.match(releaseLiion, /-DRX_NO_STORAGE/)
 })
 
 /**

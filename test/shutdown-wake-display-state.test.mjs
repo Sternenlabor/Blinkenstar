@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const repoRoot = path.join(__dirname, '..')
+const systemHeaderPath = path.join(repoRoot, 'firmware', 'lib', 'System', 'System.h')
 const systemPath = path.join(repoRoot, 'firmware', 'lib', 'System', 'System.cpp')
 const displayHeaderPath = path.join(repoRoot, 'firmware', 'lib', 'Display', 'Display.h')
 const staticPatternsPath = path.join(repoRoot, 'firmware', 'lib', 'System', 'static_patterns.h')
@@ -103,4 +104,65 @@ test('shutdown animation timing matches the upstream cadence independently of th
     assert.match(systemSource, /static const uint16_t PROGMEM frame_delay_ms_by_nibble\[] = \{\s*512, 479, 446, 414, 381, 348, 315, 283, 250, 217, 184, 152, 119, 86, 53, 20\s*\};/s)
     assert.match(systemSource, /pgm_read_word\(frame_delay_ms_by_nibble \+ \(p2 & 0x0F\)\)/)
     assert.match(staticPatterns, /const uint8_t PROGMEM shutdownPattern\[\] = \{\s*0x20, 0x40,\s*0x0E, 0x0F,/s)
+})
+
+/**
+ * Verify that the low-battery monitor reads VCC through the internal bandgap instead of an external divider.
+ */
+test('low-battery monitor measures VCC through the internal bandgap ADC channel', () => {
+    const systemHeader = fs.readFileSync(systemHeaderPath, 'utf8')
+    const systemSource = fs.readFileSync(systemPath, 'utf8')
+
+    assert.match(systemHeader, /#define LOW_BATTERY_BANDGAP_ADC_CHANNEL 0x0E/)
+    assert.match(systemHeader, /#define LOW_BATTERY_BANDGAP_MV 1100UL/)
+    assert.match(systemHeader, /#define LOW_BATTERY_SLEEP_ADC \(\(LOW_BATTERY_BANDGAP_MV \* 1024UL \+ \(LOW_BATTERY_SLEEP_MV - 1UL\)\) \/ LOW_BATTERY_SLEEP_MV\)/)
+    assert.match(systemHeader, /#define LOW_BATTERY_WAKE_ADC \(\(LOW_BATTERY_BANDGAP_MV \* 1024UL\) \/ LOW_BATTERY_WAKE_MV\)/)
+    assert.match(systemHeader, /uint16_t readBandgapAdc_\(\);/)
+    assert.match(systemSource, /ADMUX = _BV\(REFS0\) \| \(LOW_BATTERY_BANDGAP_ADC_CHANNEL & 0x0F\);/)
+    assert.match(systemSource, /uint16_t System::readBandgapAdc_\(\)/)
+    assert.match(systemSource, /return adc;/)
+})
+
+/**
+ * Verify that low-battery lockout disables high-current subsystems and only exits above the wake threshold.
+ */
+test('low-battery lockout sleeps until the configured recovery voltage is measured', () => {
+    const systemHeader = fs.readFileSync(systemHeaderPath, 'utf8')
+    const systemSource = fs.readFileSync(systemPath, 'utf8')
+
+    assert.match(systemHeader, /#if LOW_BATTERY_WAKE_MV <= LOW_BATTERY_SLEEP_MV\s*#error LOW_BATTERY_WAKE_MV must be greater than LOW_BATTERY_SLEEP_MV\s*#endif/)
+    assert.match(systemHeader, /void checkLowBattery_\(\);/)
+    assert.match(systemHeader, /void lowBatteryShutdown_\(\);/)
+    assert.match(systemSource, /checkLowBattery_\(\);/)
+    assert.match(systemSource, /if \(bandgap_adc >= LOW_BATTERY_SLEEP_ADC\)/)
+    assert.match(systemSource, /if \(\+\+low_battery_low_samples_ >= LOW_BATTERY_CONFIRMATION_SAMPLES\)\s*\{[\s\S]*lowBatteryShutdown_\(\);/s)
+
+    const shutdownSource = systemSource.slice(systemSource.indexOf('void System::lowBatteryShutdown_()'), systemSource.indexOf('/**\n * Advance to the next stored pattern'))
+    assert.match(shutdownSource, /modemReceiver\.end\(\);/)
+    assert.match(shutdownSource, /display\.disable\(\);/)
+    assert.match(shutdownSource, /PRR \|= _BV\(PRADC\) \| _BV\(PRSPI\) \| _BV\(PRTIM1\) \| _BV\(PRTWI\);/)
+    assert.match(shutdownSource, /while \(readBandgapAdc_\(\) > LOW_BATTERY_WAKE_ADC\)\s*\{[\s\S]*set_sleep_mode\(SLEEP_MODE_PWR_DOWN\);[\s\S]*sleep_cpu\(\);/s)
+    assert.match(shutdownSource, /display\.enable\(\);\s*display\.restoreState\(preLowBatteryDisplayState\);/)
+})
+
+/**
+ * Verify that a low-voltage wake attempt briefly shows an empty battery icon before returning to sleep.
+ */
+test('low-battery lockout flashes an empty battery icon after a failed wake attempt', () => {
+    const systemHeader = fs.readFileSync(systemHeaderPath, 'utf8')
+    const systemSource = fs.readFileSync(systemPath, 'utf8')
+
+    assert.match(systemHeader, /#define LOW_BATTERY_ICON_FLASH_MS 700U/)
+    assert.match(systemHeader, /void flashLowBatteryIcon_\(\);/)
+    assert.match(systemSource, /static const uint8_t PROGMEM lowBatteryIconColumns_\[\] = \{\s*0xFF, 0x81, 0xBD, 0xBD, 0xBD, 0x81, 0xE7, 0xFF\s*\};/s)
+
+    const iconSource = systemSource.slice(systemSource.indexOf('void System::flashLowBatteryIcon_()'), systemSource.indexOf('/**\n * Power down board subsystems'))
+    assert.match(iconSource, /display\.enable\(\);/)
+    assert.match(iconSource, /display\.clearColumns\(\);/)
+    assert.match(iconSource, /display\.setColumn\(col, pgm_read_byte\(lowBatteryIconColumns_ \+ col\)\);/)
+    assert.match(iconSource, /delay\(LOW_BATTERY_ICON_FLASH_MS\);/)
+    assert.match(iconSource, /display\.disable\(\);/)
+
+    const shutdownSource = systemSource.slice(systemSource.indexOf('void System::lowBatteryShutdown_()'), systemSource.indexOf('/**\n * Advance to the next stored pattern'))
+    assert.match(shutdownSource, /sleep_cpu\(\);\s*sleep_disable\(\);\s*if \(readBandgapAdc_\(\) > LOW_BATTERY_WAKE_ADC\)\s*\{\s*flashLowBatteryIcon_\(\);\s*\}/)
 })

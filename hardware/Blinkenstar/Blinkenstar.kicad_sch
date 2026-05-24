@@ -20948,7 +20948,7 @@
 		)
 		(uuid "83e375a1-6407-4f5a-b6c7-01c5a9bbd1f7")
 	)
-	(label "C8"
+	(label "AVR_AUDIO_IN"
 		(at 262.89 218.44 0)
 		(effects
 			(font
@@ -21248,7 +21248,7 @@
 		)
 		(uuid "e34a1dd5-245f-41cb-bcbc-fe7aa883a367")
 	)
-	(label "AVR_AUDIO_IN"
+	(label "C8"
 		(at 275.59 142.24 0)
 		(effects
 			(font
