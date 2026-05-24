@@ -33,6 +33,7 @@ test('package scripts target .mjs entry points', () => {
 
     assert.equal(packageJson.scripts['tone:test'], 'node scripts/play-sine.mjs')
     assert.equal(packageJson.scripts['transfer:test'], 'node scripts/play-transfer-once.mjs')
+    assert.equal(packageJson.scripts['flash:auto'], 'node scripts/auto-flash.mjs')
 })
 
 /**
