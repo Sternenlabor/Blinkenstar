@@ -18,6 +18,7 @@ This repository contains the Blinkenstar hardware design, AVR firmware, and Node
 - [Board Usage](./docs/board-usage.md)
 - [Bench And Debug](./docs/bench-and-debug.md)
 - [Hardware Guide](./docs/hardware.md)
+- [ECAD Forge](https://ecadforge.app/?url=https%3A%2F%2Fgithub.com%2FSternenlabor%2FBlinkenstar%2Ftree%2Fmain%2Fhardware%2FBlinkenstar): inspect the KiCad hardware design in a browser without cloning the repository.
 - [Development Guide](./docs/development.md)
 
 ## Quick Start

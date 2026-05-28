@@ -1282,15 +1282,15 @@
 			(uuid "6c25e013-6bd9-4880-bf89-be59f6e143ce")
 		)
 		(embedded_fonts no)
-		(model "${KICAD9_3DMODEL_DIR}/Button_Switch_THT.3dshapes/SW_PUSH_6mm_H5mm.wrl"
+		(model "${KIPRJMOD}/parts/B3F-1000.step"
 			(offset
-				(xyz -3 2.2 0)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz -0 -0 -0)
+				(xyz -90 -0 -0)
 			)
 		)
 	)
@@ -2439,15 +2439,15 @@
 			(uuid "ab5fcc51-dc1b-4ca5-88ca-fd3d44fe01c8")
 		)
 		(embedded_fonts no)
-		(model "${KICAD9_3DMODEL_DIR}/Button_Switch_THT.3dshapes/SW_PUSH_6mm_H5mm.wrl"
+		(model "${KIPRJMOD}/parts/B3F-1000.step"
 			(offset
-				(xyz -3 2.2 0)
+				(xyz 0 0 0)
 			)
 			(scale
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz -0 -0 -0)
+				(xyz -90 -0 -0)
 			)
 		)
 	)
@@ -3513,7 +3513,7 @@
 			(uuid "4cf8e7ad-7c4f-4c1d-b382-3a86017ad0bf")
 		)
 		(embedded_fonts no)
-		(model "${KICAD9_3DMODEL_DIR}/Package_SO.3dshapes/SOIC-8_3.9x4.9mm_P1.27mm.wrl"
+		(model "${KIPRJMOD}/parts/M24C64-RMN6TP.STEP"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -3521,7 +3521,7 @@
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 -0 -0)
 			)
 		)
 	)
@@ -4537,7 +4537,7 @@
 			(uuid "1a0a502b-32b6-4c06-bde0-d78d0d6e1ee3")
 		)
 		(embedded_fonts no)
-		(model "${KICAD9_3DMODEL_DIR}/Package_QFP.3dshapes/TQFP-32_7x7mm_P0.8mm.wrl"
+		(model "${KIPRJMOD}/parts/ATTINY88-AU.STEP"
 			(offset
 				(xyz 0 0 0)
 			)
@@ -4545,7 +4545,7 @@
 				(xyz 1 1 1)
 			)
 			(rotate
-				(xyz 0 0 0)
+				(xyz -90 -0 -0)
 			)
 		)
 	)
@@ -6769,6 +6769,7 @@
 		)
 		(embedded_fonts no)
 		(model "${KICAD9_3DMODEL_DIR}/Connector_PinHeader_2.54mm.3dshapes/PinHeader_1x01_P2.54mm_Vertical.step"
+			(hide yes)
 			(offset
 				(xyz 0 0 0)
 			)
