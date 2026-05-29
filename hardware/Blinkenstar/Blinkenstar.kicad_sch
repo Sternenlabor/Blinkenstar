@@ -7,7 +7,7 @@
 	(title_block
 		(title "Blinkenstar")
 		(date "2026-05-14")
-		(rev "2.9")
+		(rev "2.10")
 		(company "Sternenlabor e.V.")
 		(comment 1 "André Fiedler <mail@andrefiedler.de>")
 	)

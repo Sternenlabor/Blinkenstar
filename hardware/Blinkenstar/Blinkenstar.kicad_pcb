@@ -10,7 +10,7 @@
 	(title_block
 		(title "Blinkenstar")
 		(date "2026-05-14")
-		(rev "2.9")
+		(rev "2.10")
 		(company "Sternenlabor e.V.")
 		(comment 1 "André Fiedler <mail@andrefiedler.de>")
 	)
@@ -8047,7 +8047,7 @@
 			(justify left bottom mirror)
 		)
 	)
-	(gr_text "v2.9"
+	(gr_text "v2.10"
 		(at 136.25 129.3 332)
 		(layer "B.SilkS")
 		(uuid "fdbf2f10-dddc-45d4-aac7-92b2f8efe091")
