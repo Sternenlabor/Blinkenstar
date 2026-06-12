@@ -5055,7 +5055,7 @@
 		(path "/d65b5520-93c4-430d-b90a-ae844aedf676")
 		(sheetname "/")
 		(sheetfile "Blinkenstar.kicad_sch")
-		(attr through_hole exclude_from_pos_files)
+		(attr through_hole exclude_from_pos_files exclude_from_bom dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.695001 0.684998)
@@ -5580,7 +5580,7 @@
 		(path "/8654f66d-0f78-4450-b1f2-b3254ff4a354")
 		(sheetname "/")
 		(sheetfile "Blinkenstar.kicad_sch")
-		(attr through_hole exclude_from_pos_files)
+		(attr through_hole exclude_from_pos_files exclude_from_bom dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start -0.695001 -3.560005)
@@ -6106,7 +6106,7 @@
 		(path "/ec20185a-14ee-40ef-9e46-809c474bb665")
 		(sheetname "/")
 		(sheetfile "Blinkenstar.kicad_sch")
-		(attr through_hole exclude_from_pos_files)
+		(attr through_hole exclude_from_pos_files exclude_from_bom dnp)
 		(duplicate_pad_numbers_are_jumpers no)
 		(fp_line
 			(start 3.87 1.33)
