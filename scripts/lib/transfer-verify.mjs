@@ -49,6 +49,7 @@ const OPTION_SCHEMA = Object.freeze({
     fast: 'boolean',
     compatible: 'boolean',
     firmware: 'string',
+    against: 'string',
     helper: 'string',
     pages: 'number',
     'fast-pages': 'number',
@@ -102,6 +103,7 @@ export function parseVerifyArgs(argv = [], env = process.env) {
     const options = {
         mode: given.fast ? 'fast' : given.compatible ? 'compatible' : 'auto',
         firmwareHex: path.resolve(given.firmware ?? path.join(repoRoot, 'firmware', '.pio', 'build', 'release', 'firmware.hex')),
+        againstHex: given.against ? path.resolve(given.against) : null,
         helperHex: path.resolve(
             given.helper ?? path.join(repoRoot, 'firmware', 'bench', 'eecheck', '.pio', 'build', 'eecheck', 'firmware.hex')
         ),
@@ -245,6 +247,27 @@ export function expectedOutcome(options) {
 }
 
 /**
+ * Write a list of page numbers so that a long one stays readable: neighbours are joined into ranges.
+ *
+ * @param {number[]} pages Page numbers, ascending.
+ * @returns {string} For example `0, 9-10, 175-255`, or `none` for an empty list.
+ */
+export function formatPages(pages) {
+    const ranges = []
+
+    for (const page of pages) {
+        const last = ranges.at(-1)
+        if (last && page === last.end + 1) {
+            last.end = page
+        } else {
+            ranges.push({ start: page, end: page })
+        }
+    }
+
+    return ranges.map(({ start, end }) => (start === end ? `${start}` : `${start}-${end}`)).join(', ') || 'none'
+}
+
+/**
  * Turn the board's answer into a pass or fail.
  *
  * @param {'fast'|'compatible'|'empty'|'any'} expected Result of expectedOutcome().
@@ -262,9 +285,15 @@ export function describeVerdict(expected, verdict) {
 
     if (verdict.storedBy === null) {
         const state = verdict.empty ? ' The library is empty.' : verdict.indexOk ? '' : ' The index page does not list the entries.'
+        // Only the protocol that had to store the library is of interest; the other list would name every
+        // page on which the two protocols leave different bytes.
+        const differences = [
+            expected === 'compatible' ? null : `from a fast transfer: ${formatPages(verdict.fastMismatches)}`,
+            expected === 'fast' ? null : `from a transfer with the old protocol: ${formatPages(verdict.compatibleMismatches)}`
+        ].filter(Boolean)
         return {
             ok: false,
-            message: `The EEPROM does not hold the transferred library.${state} Pages that differ from a fast transfer: ${verdict.fastMismatches.join(', ') || 'none'}; from a transfer with the old protocol: ${verdict.compatibleMismatches.join(', ') || 'none'}.`
+            message: `The EEPROM does not hold the transferred library.${state} Pages that differ ${differences.join('; ')}.`
         }
     }
 
@@ -275,6 +304,56 @@ export function describeVerdict(expected, verdict) {
             ? `The library was stored correctly by ${names[verdict.storedBy]}.`
             : `The library was stored by ${names[verdict.storedBy]}, expected ${names[expected]}.`
     }
+}
+
+/**
+ * Put the runs of a session in order. With an image to compare against, every run is done with that image
+ * first and with the firmware under test right after it, so both meet the same conditions: the old
+ * protocol has no repeats, and a disturbance on the audio path breaks a long transfer for any firmware.
+ *
+ * @param {{firmwareHex: string, againstHex: string|null, runs: number, restore: boolean}} options Parsed options, see parseVerifyArgs().
+ * @returns {Array<{firmwareHex: string, role: 'test'|'comparison', restore: boolean}>} One entry per run on the board; the board keeps the firmware under test after the last one.
+ */
+export function planVerifyRuns(options) {
+    const plan = []
+
+    for (let run = 0; run < options.runs; run += 1) {
+        if (options.againstHex) {
+            plan.push({ firmwareHex: options.againstHex, role: 'comparison', restore: false })
+        }
+        // Every run starts by flashing its image, so only the last one has to put the firmware back.
+        plan.push({ firmwareHex: options.firmwareHex, role: 'test', restore: options.restore && run === options.runs - 1 })
+    }
+
+    return plan
+}
+
+/**
+ * Count the outcomes of a session.
+ *
+ * @param {Array<{firmwareHex: string, role: 'test'|'comparison', ok: boolean}>} results Outcome of every run, see planVerifyRuns().
+ * @returns {{ok: boolean, lines: string[]}} Whether every run of the firmware under test passed, and the lines to print: none for a single run, one per image otherwise.
+ */
+export function summarizeRuns(results) {
+    const tested = results.filter((result) => result.role === 'test')
+    const compared = results.filter((result) => result.role === 'comparison')
+    /**
+     * Count the runs that passed.
+     *
+     * @param {Array<{ok: boolean}>} runs Runs of one image.
+     * @returns {string} For example `2 of 3 runs passed`.
+     */
+    const tally = (runs) => `${runs.filter((run) => run.ok).length} of ${runs.length} runs passed`
+    const lines = []
+
+    if (compared.length > 0) {
+        lines.push(`${path.basename(tested[0].firmwareHex)} (under test): ${tally(tested)}`)
+        lines.push(`${path.basename(compared[0].firmwareHex)} (comparison): ${tally(compared)}`)
+    } else if (tested.length > 1) {
+        lines.push(tally(tested))
+    }
+
+    return { ok: tested.every((result) => result.ok), lines }
 }
 
 /**

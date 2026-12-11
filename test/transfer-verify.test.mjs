@@ -29,8 +29,11 @@ import {
     createTextLibrary,
     describeVerdict,
     expectedOutcome,
+    formatPages,
     parseVerifyArgs,
     planEntryPages,
+    planVerifyRuns,
+    summarizeRuns,
     verifyTransfer
 } from '../scripts/lib/transfer-verify.mjs'
 
@@ -415,9 +418,82 @@ test('verdicts are explained in one line', () => {
         describeVerdict('fast', verdict(null, { indexOk: false, fastMismatches: [9] })).message,
         /The index page does not list the entries\./
     )
+    // A transfer with one protocol only names the pages that protocol should have written.
+    const broken = { fastMismatches: [9, 10, 13, 17], compatibleMismatches: [175, 176, 177, 255] }
+    assert.equal(
+        describeVerdict('compatible', verdict(null, broken)).message,
+        'The EEPROM does not hold the transferred library. Pages that differ from a transfer with the old protocol: 175-177, 255.'
+    )
+    assert.equal(
+        describeVerdict('fast', verdict(null, broken)).message,
+        'The EEPROM does not hold the transferred library. Pages that differ from a fast transfer: 9-10, 13, 17.'
+    )
 
     assert.equal(describeVerdict('empty', verdict(null, { empty: true })).ok, true)
     assert.equal(describeVerdict('empty', verdict('fast')).ok, false)
+})
+
+/**
+ * A full library that broke off names some eighty pages; ranges keep that readable.
+ */
+test('page lists join neighbours into ranges', () => {
+    assert.equal(formatPages([]), 'none')
+    assert.equal(formatPages([7]), '7')
+    assert.equal(formatPages([0, 8, 9]), '0, 8-9')
+    assert.equal(formatPages([0, 9, 10, 13, 175, 176, 177, 178, 255]), '0, 9-10, 13, 175-178, 255')
+})
+
+/**
+ * With an image to compare against, both images take turns and the firmware under test stays on the board.
+ */
+test('a comparison alternates the two images and restores the firmware under test last', () => {
+    const options = parseVerifyArgs(['--runs', '2', '--firmware', '/images/new.hex', '--against', '/images/old.hex'], {})
+
+    assert.equal(options.againstHex, path.resolve('/images/old.hex'))
+    assert.deepEqual(planVerifyRuns(options), [
+        { firmwareHex: path.resolve('/images/old.hex'), role: 'comparison', restore: false },
+        { firmwareHex: path.resolve('/images/new.hex'), role: 'test', restore: false },
+        { firmwareHex: path.resolve('/images/old.hex'), role: 'comparison', restore: false },
+        { firmwareHex: path.resolve('/images/new.hex'), role: 'test', restore: true }
+    ])
+
+    const single = parseVerifyArgs(['--runs', '3', '--firmware', '/images/new.hex'], {})
+    assert.equal(single.againstHex, null)
+    assert.deepEqual(
+        planVerifyRuns(single).map(({ role, restore }) => `${role} ${restore}`),
+        ['test false', 'test false', 'test true']
+    )
+    // --keep-helper leaves the helper firmware on the board after the last run as well.
+    assert.deepEqual(
+        planVerifyRuns(parseVerifyArgs(['--keep-helper', '--against', '/images/old.hex'], {})).map(({ restore }) => restore),
+        [false, false]
+    )
+})
+
+/**
+ * The summary counts each image on its own; only the firmware under test decides the exit code.
+ */
+test('runs are counted per image and only the firmware under test decides', () => {
+    /**
+     * Build the result of one run.
+     *
+     * @param {'test'|'comparison'} role Which image ran.
+     * @param {boolean} ok Outcome.
+     * @returns {{firmwareHex: string, role: 'test'|'comparison', ok: boolean}} Result entry.
+     */
+    const run = (role, ok) => ({ firmwareHex: role === 'test' ? '/images/new.hex' : '/images/old.hex', role, ok })
+
+    assert.deepEqual(summarizeRuns([run('test', true)]), { ok: true, lines: [] })
+    assert.deepEqual(summarizeRuns([run('test', false)]), { ok: false, lines: [] })
+    assert.deepEqual(summarizeRuns([run('test', true), run('test', false), run('test', true)]), {
+        ok: false,
+        lines: ['2 of 3 runs passed']
+    })
+    assert.deepEqual(summarizeRuns([run('comparison', false), run('test', true), run('comparison', true), run('test', true)]), {
+        ok: true,
+        lines: ['new.hex (under test): 2 of 2 runs passed', 'old.hex (comparison): 1 of 2 runs passed']
+    })
+    assert.equal(summarizeRuns([run('comparison', true), run('test', false)]).ok, false)
 })
 
 /**

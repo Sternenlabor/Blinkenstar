@@ -1,9 +1,11 @@
 #!/usr/bin/env node
+import path from 'node:path'
+
 import { playSamples, sleep } from './lib/bench-io.mjs'
 import { createEditorTransfer, loadEditor } from './lib/editor-signal.mjs'
 import { flashFirmware, readBoardState } from './lib/eeprom-check.mjs'
 import { captureContactSheet } from './lib/matrix-shots.mjs'
-import { parseVerifyArgs, verifyTransfer } from './lib/transfer-verify.mjs'
+import { parseVerifyArgs, planVerifyRuns, summarizeRuns, verifyTransfer } from './lib/transfer-verify.mjs'
 
 const USAGE = `Usage: npm run transfer:verify -- [options]
 
@@ -26,6 +28,8 @@ Signal
 
 Check
   --firmware <hex>         firmware to test (default firmware/.pio/build/release/firmware.hex)
+  --against <hex>          do every run with this firmware first, then with --firmware, and count both;
+                           tells a regression from a setup that fails with any firmware
   --helper <hex>           read-back helper (default firmware/bench/eecheck/.pio/build/eecheck/firmware.hex)
   --expect <protocol>      require fast, compatible or empty instead of the default expectation
   --runs <n>               repeat the whole check
@@ -59,18 +63,21 @@ async function main() {
         ...(editor ? { createTransfer: (transferOptions) => createEditorTransfer(editor, transferOptions) } : {})
     }
 
-    let passed = 0
-    for (let run = 0; run < options.runs; run += 1) {
-        // The firmware is restored once, after the last run; every run starts by flashing it anyway.
-        const result = await verifyTransfer({ ...options, restore: options.restore && run === options.runs - 1 }, board)
-        console.log(`${result.ok ? 'PASS' : 'FAIL'}: ${result.message}`)
-        passed += result.ok ? 1 : 0
+    const results = []
+    for (const { firmwareHex, role, restore } of planVerifyRuns(options)) {
+        const result = await verifyTransfer({ ...options, firmwareHex, restore }, board)
+        // In a comparison every verdict says which image it belongs to.
+        const image = options.againstHex ? ` [${path.basename(firmwareHex)}]` : ''
+        console.log(`${result.ok ? 'PASS' : 'FAIL'}${image}: ${result.message}`)
+        results.push({ firmwareHex, role, ok: result.ok })
     }
 
-    if (options.runs > 1) {
-        console.log(`${passed} of ${options.runs} runs passed`)
+    const summary = summarizeRuns(results)
+    for (const line of summary.lines) {
+        console.log(line)
     }
-    process.exitCode = passed === options.runs ? 0 : 1
+    // Only the firmware under test decides; a comparison image that fails as well points at the setup.
+    process.exitCode = summary.ok ? 0 : 1
 }
 
 main().catch((error) => {
