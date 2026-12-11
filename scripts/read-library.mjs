@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { parseOptions, resolveRepoRoot } from './lib/bench-io.mjs'
-import { flashFirmware, programmerOptionsFromEnv } from './lib/eeprom-check.mjs'
+import { flashFirmware, programmerOptionsFromEnv, restoreFirmware } from './lib/eeprom-check.mjs'
 import { describeEntry, identifyProtocol, readLibrary } from './lib/library-read.mjs'
 
 const USAGE = `Usage: npm run library:read -- [options]
@@ -82,7 +82,7 @@ async function main() {
     } finally {
         if (!options['keep-helper']) {
             console.log(`Restoring ${path.basename(restoreHex)}`)
-            await flashFirmware(restoreHex, { writeFuses: true, ...programmer })
+            await restoreFirmware(restoreHex, (hexPath) => flashFirmware(hexPath, { writeFuses: true, ...programmer }))
         }
     }
 }

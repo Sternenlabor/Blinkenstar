@@ -59,6 +59,9 @@ Settings come from the environment, so no machine-specific value has to be writt
 `transfer:verify`, `library:read` and `adc:capture` replace the firmware on the board while they work, and `transfer:verify` overwrites the stored library.
 They flash a normal image with the standard fuses again when they are done; `adc:capture` only does so with `--restore`.
 
+If a run breaks off while a helper firmware is on the board, for example because the programmer was unplugged, the board does not show its library any more.
+The tools say so when they cannot put the firmware back. Nothing is lost: connect the programmer and flash the firmware again with `firmware/dist/flash.sh release`, or run `npm run library:read`, which restores the release build when it is done.
+
 ## Checking A Transfer On The Board
 
 ```bash

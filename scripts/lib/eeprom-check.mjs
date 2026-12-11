@@ -338,6 +338,27 @@ export function flashFirmware(hexPath, { writeFuses = false, ...programmer } = {
 }
 
 /**
+ * Put the board's own firmware back after a helper firmware was used, and say what state the board
+ * is in when that fails. Without the hint a board that stays dark after a broken-off run is a riddle.
+ *
+ * @param {string} hexPath Firmware image to put back.
+ * @param {(hexPath: string) => Promise<void>} flash Step that flashes an image with the standard fuses.
+ * @returns {Promise<void>} Resolves when the firmware is back on the board.
+ */
+export async function restoreFirmware(hexPath, flash) {
+    try {
+        await flash(hexPath)
+    } catch (error) {
+        throw new Error(
+            `${error.message}\n` +
+                `${path.basename(hexPath)} could not be put back. The board may still hold the helper firmware instead of its own and then does not show its library. ` +
+                'Connect the programmer and flash it again, for example with firmware/dist/flash.sh release, which also sets the standard fuses.',
+            { cause: error }
+        )
+    }
+}
+
+/**
  * Ask the helper firmware for a series of answers. Leaves the helper firmware on the board.
  *
  * @param {Array<{startPage: number, request: number}>} requests Requests in the order to run them.

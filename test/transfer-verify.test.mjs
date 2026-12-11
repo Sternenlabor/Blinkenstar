@@ -524,6 +524,30 @@ test('verification restores the firmware when the read-back fails', async (t) =>
 })
 
 /**
+ * When the firmware cannot be put back the helper is still on the board, and the error has to say so.
+ */
+test('verification says what state the board is in when the firmware cannot be restored', async (t) => {
+    const options = { ...parseVerifyArgs([], {}), ...createImages(t) }
+    let flashes = 0
+    const { board } = recordingBoard(() => ({ checksums: new Map(), indexBytes: new Uint8Array(60) }), {
+        /**
+         * Flash once, then fail like avrdude does when the programmer is gone.
+         */
+        flash: async () => {
+            flashes += 1
+            if (flashes > 1) {
+                throw new Error('no device found')
+            }
+        }
+    })
+
+    await assert.rejects(() => verifyTransfer(options, board), {
+        message: /^no device found\nfirmware\.hex could not be put back\.[\s\S]*firmware\/dist\/flash\.sh release/
+    })
+    assert.equal(flashes, 2)
+})
+
+/**
  * Missing builds are reported with the command that creates them, before anything is flashed.
  */
 test('verification names the build that is missing', async (t) => {

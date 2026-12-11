@@ -30,6 +30,7 @@ import {
     programmerOptionsFromEnv,
     readBoardState,
     readBytes,
+    restoreFirmware,
     runAvrdude
 } from '../scripts/lib/eeprom-check.mjs'
 import { buildStorageImage, crc16 } from '../scripts/lib/fast-transfer.mjs'
@@ -437,6 +438,40 @@ test('flashing can restore the standard fuses', async (t) => {
     const [plain, withFuses] = fake.calls()
     assert.deepEqual(plain, ['-p', 'attiny88', '-c', 'usbasp', '-P', 'usb', '-V', '-q', '-q', '-U', `flash:w:${hex}:i`])
     assert.deepEqual(withFuses.slice(9), ['-U', 'lfuse:w:0xee:m', '-U', 'hfuse:w:0xdf:m', '-U', 'efuse:w:0xff:m', '-U', `flash:w:${hex}:i`])
+})
+
+/**
+ * A failed restore leaves the helper firmware on the board; the error has to say so and how to recover.
+ */
+test('a failed restore says what state the board is in', async () => {
+    const hex = path.join(os.tmpdir(), 'build', 'firmware.hex')
+    const failure = new Error('avrdude failed:\nError: no device found')
+    const flashed = []
+
+    /**
+     * Pretend to flash an image.
+     *
+     * @param {string} hexPath Image that would be flashed.
+     */
+    const flash = async (hexPath) => {
+        flashed.push(hexPath)
+    }
+
+    /**
+     * Fail like avrdude does when the programmer is gone.
+     */
+    const failingFlash = async () => {
+        throw failure
+    }
+
+    await restoreFirmware(hex, flash)
+    assert.deepEqual(flashed, [hex])
+
+    await assert.rejects(() => restoreFirmware(hex, failingFlash), {
+        message:
+            /^avrdude failed:\nError: no device found\nfirmware\.hex could not be put back\.[\s\S]*helper firmware[\s\S]*firmware\/dist\/flash\.sh release/,
+        cause: failure
+    })
 })
 
 /**

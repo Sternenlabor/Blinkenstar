@@ -19,7 +19,7 @@ import {
     writeCaptureConfig
 } from './lib/adc-capture.mjs'
 import { SAMPLE_RATE, benchOutputDir, decodeWav, parseOptions, playSamples, resolveRepoRoot, sleep } from './lib/bench-io.mjs'
-import { flashFirmware, programmerOptionsFromEnv } from './lib/eeprom-check.mjs'
+import { flashFirmware, programmerOptionsFromEnv, restoreFirmware } from './lib/eeprom-check.mjs'
 import { TRANSFER_MODES, createTransferSignal } from './lib/transfer-signal.mjs'
 import { createTransferTestPattern } from './lib/transfer-tone.mjs'
 
@@ -372,7 +372,7 @@ async function main() {
     } finally {
         if (options.restore) {
             console.log(`Restoring ${path.basename(options.restore)} with the normal fuses`)
-            await flashFirmware(options.restore, { writeFuses: true, ...programmer })
+            await restoreFirmware(options.restore, (hexPath) => flashFirmware(hexPath, { writeFuses: true, ...programmer }))
         } else if (firmwareLoaded) {
             console.log(
                 'The capture firmware is still on the board (efuse 0xfe). Flash the normal firmware with its fuses when you are done, for example with firmware/dist/flash.sh.'

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { SAMPLE_RATE, joinSamples, parseOptions, resolveRepoRoot, silence } from './bench-io.mjs'
-import { judgeTransfer, pagesToJudge, programmerOptionsFromEnv } from './eeprom-check.mjs'
+import { judgeTransfer, pagesToJudge, programmerOptionsFromEnv, restoreFirmware } from './eeprom-check.mjs'
 import {
     DATA_PAGES,
     DEFAULT_AMPLITUDE,
@@ -326,7 +326,7 @@ export async function verifyTransfer(options, board) {
     } finally {
         if (options.restore) {
             board.log(`Restoring ${path.basename(options.firmwareHex)}`)
-            await board.flash(options.firmwareHex)
+            await restoreFirmware(options.firmwareHex, board.flash)
         }
     }
 }
