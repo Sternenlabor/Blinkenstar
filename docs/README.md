@@ -13,6 +13,10 @@ The design and implementation records in [`docs/superpowers/`](./superpowers/) r
   What the board does on power-up, during transfer, during browse, during shutdown, and during factory reset.
 - [Bench And Debug](./bench-and-debug.md)
   Audio test scripts, JP1 logging, and hardware diagnostics.
+- [Transfer Protocol](./transfer-protocol.md)
+  How texts and animations travel through the audio cable: the fast protocol of firmware 1.1, the older ones, and how one signal serves every firmware version.
+- [Transfer Bench](./transfer-bench.md)
+  Tools that check a transfer on a real board, simulate it without hardware, measure the audio input, and photograph the display.
 - [Hardware Guide](./hardware.md)
   KiCad source files, generated artifacts, and manufacturing outputs.
 - [Development Guide](./development.md)
@@ -28,4 +32,5 @@ pio run -e release
 ```
 
 For normal board usage, start with the [Board Usage](./board-usage.md) guide.
-For bench bring-up and transfer validation, start with [Bench And Debug](./bench-and-debug.md).
+For bench bring-up, start with [Bench And Debug](./bench-and-debug.md).
+For work on the transfer itself, start with [Transfer Protocol](./transfer-protocol.md) and [Transfer Bench](./transfer-bench.md).

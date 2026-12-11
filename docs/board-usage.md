@@ -4,10 +4,23 @@
 
 On normal power-up, the `release` firmware does one of two things:
 
-- if storage is empty, it scrolls the built-in `Storage is empty` message
+- if storage is empty, it scrolls the built-in `Storage is empty` message, which starts with the firmware version, for example `v1.1`
 - if storage contains saved content, it restores the first stored text or animation
 
 ## During Transfer
+
+Connect the audio cable, set the volume of the sending device to maximum and start the transfer in the web editor.
+The editor plays one signal for every firmware version: a fast part that firmware 1.1 and later understands, followed by the original signal for older firmware.
+
+With firmware 1.1 and later:
+
+- the board switches to the flashing receive animation as soon as the first block of the fast part arrives
+- when the last block has arrived, the new content is stored and shown; a full library takes about half a minute
+- the rest of the playback is ignored, so the cable can be unplugged or the editor's `Done` button pressed once the board shows the new content
+- if the fast part is damaged but the playback continues, the original signal that follows delivers the same content
+- if the playback stops before the transfer is complete, the board shows the transmission error message after about four seconds and has no stored content until the next complete transfer
+
+With older firmware the board does not react to the fast part and receives the original signal as before. The rest of this section describes that case.
 
 When a valid transfer starts:
 

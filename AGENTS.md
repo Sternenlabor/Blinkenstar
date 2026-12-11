@@ -8,11 +8,13 @@
 - Firmware source lives in `firmware/src/` and `firmware/lib/`.
 - Maintained firmware flash helpers live in `firmware/dist/`.
 - Distributable firmware artifacts copied out of PlatformIO builds live in `firmware/dist/`.
+- Bench-only helper firmware (`eecheck`, `rxcapture`) and the firmware 1.0 reference image live in `firmware/bench/` as separate PlatformIO projects; they are not runtime environments.
 - PlatformIO configuration lives in `firmware/platformio.ini`.
 - Node-based audio helpers and bench scripts live in `scripts/` and `scripts/lib/`.
 - Automated host-side tests live in `test/`.
 - Firmware host probes and compile checks live in `firmware/test/`.
 - Design notes and scoped implementation records live in `docs/superpowers/specs/` and `docs/superpowers/plans/`.
+- The audio transfer is shared with the web editor (`Sternenlabor/Blinkenstar-Webedit`). `docs/transfer-protocol.md` is its reference and `docs/transfer-bench.md` describes the tools that check it.
 
 ## Build, Run, Test
 
@@ -20,12 +22,19 @@
 - Run the consolidated JavaScript and host-side test suite: `npm test`
 - Play the continuous sine-wave bench tone: `npm run tone:test`
 - Play the one-shot transfer payload bench test: `npm run transfer:test`
+- Transfer to the connected board and check its EEPROM through the programmer: `npm run transfer:verify`
+- List what the connected board has stored: `npm run library:read`
+- Run the fast transfer through the model of the audio input into the firmware decoder: `npm run transfer:simulate -- --sweep`
+- Record the audio input as the ADC sees it: `npm run adc:capture`
+- Photograph the LED matrix through an Android phone: `npm run matrix:shots`
 - Build firmware from `firmware/` with the checked-in PlatformIO environments, for example `pio run -e release`.
 - Use `firmware/dist/flash.sh` on Unix-like hosts or `firmware/dist/flash.bat` on Windows when you need to flash an already-built `.hex` from `firmware/dist/` with fuse programming.
 - The supported firmware environments are `release`, `debugwire`, `jp1debug`, and `hwdiag`.
 - Prefer repo scripts and the checked-in PlatformIO environments over ad hoc commands when an equivalent workflow already exists.
 - If you touch `scripts/`, `test/`, or `package.json` scripts, run `npm test`.
 - If you touch transfer framing or transfer-tone generation, run `npm test` and use `npm run transfer:test` when bench validation matters.
+- If you touch the modem, the receiver, the fast transfer or the combined signal, also run `npm run transfer:simulate -- --sweep`, follow the checklist at the end of `docs/transfer-bench.md` when a board is available, and keep `docs/transfer-protocol.md`, the shared reference vector and the web editor's sender in step.
+- If you change firmware that ships, refresh `firmware/dist/release/` as described in `docs/firmware.md`.
 - If you touch sine-wave generation or audio-output helpers, run `npm test` and use `npm run tone:test` when output-path validation matters.
 - If you touch `firmware/` source or `firmware/platformio.ini`, run `npm test` and build the relevant PlatformIO environment or environments.
 

@@ -14,10 +14,12 @@ This repository contains the board hardware, the firmware, and Node-based bench 
 ## Prerequisites
 
 - Node.js and npm
+- a C++17 compiler (`c++`), used by `npm test` to run firmware code on the host
 - PlatformIO CLI
 - an AVR programmer for upload, typically an Atmel-ICE via ISP
 - optional USB UART adapter for `jp1debug`
-- optional audio output path for `tone:test` and `transfer:test`
+- optional audio output path for `tone:test`, `transfer:test` and the transfer bench
+- optional `avrdude` on the path for the transfer bench and the flash helpers
 
 ## Install
 
@@ -50,6 +52,9 @@ From the repo root:
 npm test
 npm run tone:test
 npm run transfer:test
+npm run transfer:verify
+npm run library:read
+npm run transfer:simulate -- --sweep
 ```
 
 From [`firmware/`](../firmware/):
@@ -67,7 +72,9 @@ pio run -e hwdiag
 - [`firmware/src/`](../firmware/src/) contains the application entry point.
 - [`firmware/lib/`](../firmware/lib/) contains the private firmware modules.
 - [`firmware/platformio.ini`](../firmware/platformio.ini) defines the checked-in build environments.
-- [`scripts/`](../scripts/) contains thin Node entry points for bench playback.
+- [`firmware/dist/`](../firmware/dist/) contains the flash helpers and the images new boards are flashed with.
+- [`firmware/bench/`](../firmware/bench/) contains helper firmware for the transfer bench.
+- [`scripts/`](../scripts/) contains thin Node entry points for bench playback and the transfer bench.
 - [`scripts/lib/`](../scripts/lib/) contains reusable audio and transfer helpers.
 - [`test/`](../test/) contains Node-based behavior and structural regressions.
 - [`hardware/Blinkenstar/`](../hardware/Blinkenstar/) contains the KiCad project and hardware release assets.
@@ -78,3 +85,4 @@ pio run -e hwdiag
 - Use [Firmware Guide](./firmware.md) for environment selection and architecture.
 - Use [Board Usage](./board-usage.md) for runtime behavior and controls.
 - Use [Bench And Debug](./bench-and-debug.md) for tone generation, transfer playback, and JP1 diagnostics.
+- Use [Transfer Protocol](./transfer-protocol.md) and [Transfer Bench](./transfer-bench.md) for the audio transfer and the tools that check it.

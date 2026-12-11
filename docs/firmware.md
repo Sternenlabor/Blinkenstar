@@ -1,11 +1,17 @@
 # Firmware Guide
 
+## Firmware Version
+
+The current firmware is version 1.1. The version is part of the text an empty board scrolls after power-up (`v1.1 - Blinkenstar Storage is empty`) and is set by `FW_REV_MAJOR` and `FW_REV_MINOR` in [`Display.h`](../firmware/lib/Display/Display.h).
+
+Version 1.1 added the fast transfer described in [Transfer Protocol](./transfer-protocol.md). It still receives everything version 1.0 did.
+
 ## Supported Environments
 
 The checked-in public firmware environments are:
 
 - `release`
-  Normal receive/store firmware for the board.
+  Normal receive/store firmware for the board, with the fast transfer receiver. `release-liion` and `jp1debug` are built without storage and keep the original protocol only.
 - `debugwire`
   The same runtime with debugWIRE-oriented settings for bring-up.
 - `release-liion`
@@ -83,6 +89,22 @@ Artifact selection:
 - German artifacts should be present as `firmware_de.hex`
 - the helpers look under `firmware/dist/<env>/` and stop with an error if the expected file is missing
 
+## Refreshing The Dist Artifacts
+
+`firmware/dist/release/` holds the images new boards are flashed with. After a firmware change, build both languages and copy the results there; the German texts are selected with the `LANG_DE` define:
+
+```bash
+cd firmware
+pio run -e release
+cp .pio/build/release/firmware.hex dist/release/firmware_en.hex
+cp .pio/build/release/firmware.elf dist/release/firmware_en.elf
+PLATFORMIO_BUILD_DIR=.pio/build-de PLATFORMIO_BUILD_FLAGS="-DLANG_DE" pio run -e release
+cp .pio/build-de/release/firmware.hex dist/release/firmware_de.hex
+cp .pio/build-de/release/firmware.elf dist/release/firmware_de.elf
+```
+
+Check the size line of both builds: version 1.1 uses 8108 (English) and 8110 (German) of the 8192 bytes of flash.
+
 ## Fuse Note
 
 The flash helper also writes the expected fuse values during programming:
@@ -102,13 +124,13 @@ The firmware is split into small modules in [`firmware/lib/`](../firmware/lib/):
 - `Display`
   Owns LED matrix multiplexing, text scrolling, frame playback, end-of-animation pause/repeat handling, and display state restore.
 - `Modem`
-  Owns ADC sampling and the raw demodulator.
+  Owns ADC sampling. One ADC interrupt at 19.2 kHz feeds two demodulators with every sample: the original one for tone bursts and pauses, and the interval decoder of the fast transfer in `FastDecoder.h`.
 - `FECModem`
   Owns the FEC/Hamming-facing byte pipeline above the raw modem.
 - `Receiver`
-  Owns framed transfer parsing, storage writes, receive-time user feedback, and interrupted-transfer timeout recovery.
+  Owns framed transfer parsing, storage writes, receive-time user feedback, and interrupted-transfer timeout recovery. It also takes the blocks of the fast transfer, runs them through the session logic in `FastSession.h`, and decides which of the two protocols is in charge.
 - `Storage`
-  Owns the EEPROM layout and pattern/page semantics.
+  Owns the EEPROM layout and pattern/page semantics, including the page write the fast transfer uses.
 - `TwiBus`
   Owns the generic AVR TWI/I2C transaction layer shared by storage.
 - `DebugSerial`
@@ -116,7 +138,7 @@ The firmware is split into small modules in [`firmware/lib/`](../firmware/lib/):
 - `DiagLog`
   Owns the internal EEPROM-backed receive diagnostics used during bring-up.
 - `Timer`
-  Owns the display refresh timer plumbing.
+  Owns the Timer1 setup for the display refresh. The interrupt handler itself is defined next to `Display::multiplex()`: it runs 3900 times a second and delays the audio sampling interrupt, so it must not go through a callback pointer.
 
 ## Important Runtime Behavior
 
@@ -127,6 +149,9 @@ In `release`:
 - stored content is reloaded at boot when available
 - the board shows the empty-storage boot message when EEPROM has no saved content
 - a valid transfer start shows the upstream-style flashing receive animation
+- a fast transfer is stored page by page; its first block marks the stored library as empty and its last block, the index page, makes the new library valid, so a transfer that breaks off leaves an empty board instead of a mix of old and new entries
+- after a completed fast transfer the original protocol is ignored until the audio input has been quiet for three seconds, which skips the copy of the same library the editor plays for older firmware
+- if a fast transfer stops before it is complete, the original protocol may take over after 0.4 seconds
 - if a started transfer stalls for about four seconds, the receiver drops the partial frame and shows the built-in transmission-error text
 - completed payload bytes are committed to external EEPROM before the trailing END markers are required
 - a completed transfer is reloaded from external EEPROM, then shown on the matrix
@@ -137,7 +162,7 @@ In `release`:
 
 In `release-liion`:
 
-- receive mode is always on
+- receive mode is always on, with the original protocol only
 - EEPROM storage and stored-pattern browsing are disabled to make room for the low-battery lockout code
 - the low-battery thresholds are configured in [`platformio.ini`](../firmware/platformio.ini) as `LOW_BATTERY_SLEEP_MV` and `LOW_BATTERY_WAKE_MV`
 - VCC is inferred by measuring the internal 1.1 V bandgap with AVCC as the ADC reference, so no external divider is required
@@ -148,7 +173,7 @@ In `jp1debug`:
 
 - boot text is suppressed to save RAM
 - storage is disabled
-- RX uses polling mode
+- RX uses polling mode and the original protocol only
 - debug output is sent through JP1 TX
 
 ## Intentional Upstream Difference
@@ -168,7 +193,11 @@ If this is revisited later, the likely implementation target is a bench-validate
 - checking that receive stability is not degraded by the sleep/wake cadence
 - measuring whether the power reduction is large enough to justify the added runtime complexity
 
-## Current Caveat
+## Current Caveats
 
 `debugwire` is present in the config, but it currently does not fit within the ATtiny88 flash budget in the checked-in tree.
 Use `release`, `jp1debug`, or `hwdiag` for normal work unless you are explicitly trimming the debug image.
+
+`release` uses 8108 of 8192 bytes of flash and 366 of 512 bytes of RAM. New features need room made elsewhere first.
+
+The helper images for transfer checks live outside these environments, in [`firmware/bench/`](../firmware/bench/); see [Transfer Bench](./transfer-bench.md).

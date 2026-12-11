@@ -1,0 +1,19 @@
+[
+    {"unitSamples48k": 5, "adps": 4, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 464, "histogram": {"3": 18, "4": 440, "5": 5, "8": 400, "9": 75, "16": 13, "17": 4}},
+    {"unitSamples48k": 6, "adps": 4, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 455, "histogram": {"4": 57, "5": 337, "9": 114, "10": 281, "19": 9, "20": 5}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.02, "rampSamples": 0, "displayPattern": 0, "idleLevel": 459, "histogram": {"8": 204, "9": 18, "16": 189, "17": 45, "32": 6, "33": 4}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.05, "rampSamples": 0, "displayPattern": 0, "idleLevel": 459, "histogram": {"8": 227, "9": 23, "16": 186, "17": 42, "32": 4, "33": 2}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.05, "rampSamples": 0, "displayPattern": 1, "idleLevel": 457, "histogram": {"7": 2, "8": 206, "9": 32, "16": 197, "17": 36, "32": 2, "33": 3}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.05, "rampSamples": 0, "displayPattern": 6, "idleLevel": 459, "histogram": {"7": 1, "8": 204, "9": 29, "16": 195, "17": 43, "32": 4, "33": 2}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.05, "rampSamples": 6, "displayPattern": 0, "idleLevel": 460, "histogram": {"7": 1, "8": 198, "9": 23, "16": 192, "17": 43, "32": 6, "33": 4}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.1, "rampSamples": 0, "displayPattern": 0, "idleLevel": 457, "histogram": {"8": 216, "9": 19, "16": 191, "17": 43, "32": 4, "33": 4}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.2, "rampSamples": 0, "displayPattern": 0, "idleLevel": 462, "histogram": {"8": 202, "9": 20, "16": 192, "17": 44, "32": 7, "33": 3}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 467, "histogram": {"8": 210, "9": 26, "16": 193, "17": 41, "32": 4, "33": 1}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 1, "idleLevel": 464, "histogram": {"8": 208, "9": 27, "16": 196, "17": 41, "32": 6}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 0.5, "rampSamples": 6, "displayPattern": 0, "idleLevel": 459, "histogram": {"7": 1, "8": 230, "9": 21, "16": 183, "17": 45, "32": 4, "33": 2}},
+    {"unitSamples48k": 10, "adps": 4, "amplitude": 1, "rampSamples": 0, "displayPattern": 0, "idleLevel": 467, "histogram": {"8": 205, "9": 27, "16": 204, "17": 34, "32": 2, "33": 3}},
+    {"unitSamples48k": 5, "adps": 5, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 459, "histogram": {"1": 31, "2": 907, "3": 11, "4": 878, "5": 88, "8": 28, "9": 2}},
+    {"unitSamples48k": 6, "adps": 5, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 460, "histogram": {"2": 452, "3": 327, "4": 110, "5": 699, "9": 6, "10": 18}},
+    {"unitSamples48k": 8, "adps": 5, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 457, "histogram": {"3": 457, "4": 147, "6": 315, "7": 281, "12": 2, "13": 16}},
+    {"unitSamples48k": 10, "adps": 5, "amplitude": 0.5, "rampSamples": 0, "displayPattern": 0, "idleLevel": 462, "histogram": {"4": 472, "5": 23, "8": 432, "9": 42, "16": 8, "17": 2}}
+]

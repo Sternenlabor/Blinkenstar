@@ -2,12 +2,14 @@
 
 ## Audio Bench Scripts
 
-The repo ships two Node-based bench entry points:
+The repo ships two Node-based playback entry points:
 
 - `npm run tone:test`
   Plays a continuous `1 kHz` sine wave through the default system output.
 - `npm run transfer:test`
-  Plays a one-shot transfer payload that mirrors the upload framing used by the project.
+  Plays a one-shot transfer of a random test text with the signal the web editor plays: the fast part for firmware 1.1 and later, then the original signal for older firmware. `npm run transfer:test -- --fast` and `npm run transfer:test -- --compatible` play only one of the two.
+
+The tools that check the result of a transfer through the programmer, simulate a transfer without hardware, measure the audio input and photograph the display are described in [Transfer Bench](./transfer-bench.md).
 
 Install the dependency first:
 
@@ -85,7 +87,8 @@ Use `debugwire` only if you are actively working on debugWIRE support and willin
 3. verify button and matrix wiring on-device
 4. `pio run -e release`
 5. `npm run tone:test` to confirm the analog path
-6. `npm run transfer:test` to validate framed receive and storage
-7. switch to `jp1debug` only if runtime logging is needed
+6. `npm run transfer:test` to validate framed receive and storage by looking at the display
+7. `npm run transfer:verify` to check the stored bytes through the programmer, see [Transfer Bench](./transfer-bench.md)
+8. switch to `jp1debug` only if runtime logging is needed
 
 If a transfer starts but then goes silent, the firmware now times out after roughly four seconds, clears the partial receive state, and shows the built-in transmission error message.

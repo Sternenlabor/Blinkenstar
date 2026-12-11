@@ -12,8 +12,13 @@ That suite covers:
 
 - Node-side audio helpers
 - transfer encoder behavior
+- the fast transfer from the sender through a model of the audio input into the firmware's decoder, compiled for the host
+- the bench tools, with a stand-in for the programmer
 - structural firmware regressions
 - PlatformIO environment contract checks
+
+The suite compiles firmware code for the host and needs a C++17 compiler; it uses `c++` unless `CXX` names another one.
+Set `BLINKENSTAR_WEBEDIT_DIR` to a checkout of the web editor to include the test that compares the editor's fast transfer encoder with the one in this repository.
 
 ## Firmware Verification
 
@@ -38,7 +43,12 @@ pio run -e hwdiag
 - `release-liion` is the low-battery lockout target for unprotected Li-ion cells; it disables storage to fit flash
 - `jp1debug` is the main receive-side debug target
 - `hwdiag` is the low-risk hardware isolation target
-- `debugwire` currently exists but does not fit within flash in the checked-in tree
+- `debugwire` and the internal `diaglog` environment currently exist but do not fit within flash in the checked-in tree
+
+## Transfer Changes
+
+The transfer is shared with the web editor. The byte-level reference is [Transfer Protocol](./transfer-protocol.md); both repositories test their encoder against the same reference vector.
+After a change to the modem, the receiver, the storage layout or a sender, follow the checklist at the end of [Transfer Bench](./transfer-bench.md): host tests, simulation sweep, and the checks on a real board.
 
 ## Source Layout
 
@@ -46,6 +56,10 @@ pio run -e hwdiag
   Firmware entry point.
 - [`firmware/lib/`](../firmware/lib/)
   Private firmware modules.
+- [`firmware/bench/`](../firmware/bench/)
+  Helper firmware for the transfer bench and the reference image of firmware 1.0. Separate PlatformIO projects, not runtime environments.
+- [`firmware/dist/`](../firmware/dist/)
+  Flash helpers and the images new boards are flashed with.
 - [`scripts/`](../scripts/)
   Thin CLI entry points.
 - [`scripts/lib/`](../scripts/lib/)

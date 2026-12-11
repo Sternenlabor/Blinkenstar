@@ -10,6 +10,10 @@
 
 This repository contains the Blinkenstar hardware design, AVR firmware, and Node-based bench tools used to validate audio transfer reception and stored playback on the board.
 
+Texts and animations are made in the web editor ([Sternenlabor/Blinkenstar-Webedit](https://github.com/Sternenlabor/Blinkenstar-Webedit)) and reach the board through an audio cable.
+Since firmware 1.1 the board also understands a fast transfer that needs about 32 seconds for a full library instead of three and a half minutes and works at a much lower volume.
+The editor plays one signal for every firmware version, so older boards keep working without a setting; see [Transfer Protocol](./docs/transfer-protocol.md).
+
 ## Docs
 
 - [Docs Index](./docs/README.md)
@@ -17,6 +21,8 @@ This repository contains the Blinkenstar hardware design, AVR firmware, and Node
 - [Firmware Guide](./docs/firmware.md)
 - [Board Usage](./docs/board-usage.md)
 - [Bench And Debug](./docs/bench-and-debug.md)
+- [Transfer Protocol](./docs/transfer-protocol.md)
+- [Transfer Bench](./docs/transfer-bench.md)
 - [Hardware Guide](./docs/hardware.md)
 - [ECAD Forge](https://ecadforge.app/?url=https%3A%2F%2Fgithub.com%2FSternenlabor%2FBlinkenstar%2Ftree%2Fmain%2Fhardware%2FBlinkenstar): inspect the KiCad hardware design in a browser without cloning the repository.
 - [Development Guide](./docs/development.md)
@@ -57,13 +63,26 @@ Continuous sine-wave audio path check:
 npm run tone:test
 ```
 
-One-shot framed transfer playback:
+One-shot transfer playback of a random test text, with the same signal the web editor plays:
 
 ```bash
 npm run transfer:test
 ```
 
-See [Bench And Debug](./docs/bench-and-debug.md) for JP1 wiring, diagnostic images, and recommended bring-up order.
+Transfer to the connected board and check through the programmer what its EEPROM holds afterwards:
+
+```bash
+npm run transfer:verify
+```
+
+List what a board has stored:
+
+```bash
+npm run library:read
+```
+
+See [Bench And Debug](./docs/bench-and-debug.md) for JP1 wiring, diagnostic images, and recommended bring-up order,
+and [Transfer Bench](./docs/transfer-bench.md) for the transfer checks, the simulation, the ADC capture and the camera helper.
 
 ## License
 

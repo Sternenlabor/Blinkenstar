@@ -15,6 +15,15 @@ These helpers:
 
 They do not build firmware or copy artifacts into `firmware/dist/`.
 
+## Artifacts
+
+| File | Content |
+| --- | --- |
+| `release/firmware_en.hex`, `release/firmware_en.elf` | `release` firmware 1.1 with English built-in texts |
+| `release/firmware_de.hex`, `release/firmware_de.elf` | `release` firmware 1.1 with German built-in texts (`LANG_DE`) |
+
+Firmware 1.1 receives the fast transfer and the original one. How to refresh these files after a firmware change is described in the [Firmware Guide](../../docs/firmware.md#refreshing-the-dist-artifacts).
+
 Example:
 
 ```bash

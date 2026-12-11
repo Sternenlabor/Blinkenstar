@@ -1,0 +1,29 @@
+Level series on the reference board, 2026-12-11
+
+Setup: release firmware 1.1, laptop headphone output at full volume, audio cable to the board,
+test library of 6 data pages (3 text entries), result read back through the ISP programmer.
+Each line is one run of the command shown; the level is relative to digital full scale.
+
+npm run transfer:verify -- --fast --fast-amplitude <level>
+  0.2   PASS: The library was stored correctly by the fast protocol.
+  0.1   PASS: The library was stored correctly by the fast protocol.
+  0.06  PASS: The library was stored correctly by the fast protocol.
+  0.05  PASS: The library was stored correctly by the fast protocol.
+  0.04  PASS: The library was stored correctly by the fast protocol.
+  0.04  PASS: The library was stored correctly by the fast protocol.
+  0.04  FAIL: The EEPROM does not hold the transferred library. The library is empty. Pages that differ from a fast transfer: 0, 10; from a transfer with the old protocol: 9, 10, 13.
+  0.03  FAIL: The EEPROM does not hold the transferred library. Pages that differ from a fast transfer: 8, 9, 10, 11, 12, 13; from a transfer with the old protocol: 8, 9, 10, 11, 12, 13.
+  0.03  FAIL: The EEPROM does not hold the transferred library. The library is empty. Pages that differ from a fast transfer: 0, 8, 9, 10, 11, 12, 13; from a transfer with the old protocol: 8, 9, 10, 11, 12, 13.
+  0.02  FAIL: The EEPROM does not hold the transferred library. Pages that differ from a fast transfer: 8, 9, 10, 11, 12, 13; from a transfer with the old protocol: 8, 9, 10, 11, 12, 13.
+
+npm run transfer:verify -- --compatible --compatible-level <level>
+  1     PASS: The library was stored correctly by the old protocol.
+  0.5   PASS: The library was stored correctly by the old protocol.
+  0.3   PASS: The library was stored correctly by the old protocol.
+  0.3   PASS: The library was stored correctly by the old protocol.
+  0.25  PASS: The library was stored correctly by the old protocol.
+  0.25  PASS: The library was stored correctly by the old protocol.
+  0.2   FAIL: The EEPROM does not hold the transferred library. Pages that differ from a fast transfer: 8, 9, 10, 11, 12, 13; from a transfer with the old protocol: 8, 9, 10, 11, 12, 13.
+  0.1   FAIL: The EEPROM does not hold the transferred library. Pages that differ from a fast transfer: 8, 9, 10, 11, 12, 13; from a transfer with the old protocol: 8, 9, 10, 11, 12, 13.
+
+One further run at fast amplitude 0.2 is left out: the audio cable was unplugged while it played.
