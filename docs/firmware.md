@@ -2,11 +2,13 @@
 
 ## Firmware Version
 
-The current firmware is version 1.2. The version is part of the text an empty board scrolls after power-up (`v1.2 - Blinkenstar Storage is empty`) and is set by `FW_REV_MAJOR` and `FW_REV_MINOR` in [`Display.h`](../firmware/lib/Display/Display.h).
+The current firmware is version 1.3. The version is part of the text an empty board scrolls after power-up (`v1.3 - Blinkenstar Storage is empty`) and is set by `FW_REV_MAJOR` and `FW_REV_MINOR` in [`Display.h`](../firmware/lib/Display/Display.h).
 
 Version 1.1 added the fast transfer described in [Transfer Protocol](./transfer-protocol.md). It still receives everything version 1.0 did.
 
 Version 1.2 draws less supply current and does everything else as version 1.1 did: the CPU sleeps between its interrupts, and a board that is switched off no longer keeps its audio input powered. See [Power Consumption](./power.md).
+
+Version 1.3 shows special characters in texts: umlauts, accented letters and a few symbols, 40 in all. The font is generated from a table that the editor uses as well, and it no longer has a table of addresses, which is where the room for the new glyphs comes from. Texts that are already stored and the built-in texts look as before. See [Character Set](./character-set.md).
 
 ## Supported Environments
 
@@ -105,9 +107,9 @@ cp .pio/build-de/release/firmware.hex dist/release/firmware_de.hex
 cp .pio/build-de/release/firmware.elf dist/release/firmware_de.elf
 ```
 
-Check the size line of both builds: version 1.2 uses 8160 (English) and 8162 (German) of the 8192 bytes of flash.
+Check the size line of both builds: version 1.3 uses 8156 of the 8192 bytes of flash in both languages (version 1.2: 8160 and 8162).
 
-Run `npm test` afterwards. Its power simulation tests run the English image in `dist/release/` through a model of the board and compare it with firmware 1.1, see [Power Consumption](./power.md).
+Run `npm test` afterwards. Its power simulation tests run the English image in `dist/release/` through a model of the board and compare it with firmware 1.1, see [Power Consumption](./power.md). Its display tests let both images scroll every character of the font in the same model and compare the matrix with the font table, see [Character Set](./character-set.md).
 
 ## Fuse Note
 
@@ -208,6 +210,6 @@ What the sleep saves, what else version 1.2 switches off and how both are checke
 `debugwire` is present in the config, but it currently does not fit within the ATtiny88 flash budget in the checked-in tree.
 Use `release`, `jp1debug`, or `hwdiag` for normal work unless you are explicitly trimming the debug image.
 
-`release` uses 8160 of 8192 bytes of flash and 367 of 512 bytes of RAM. New features need room made elsewhere first.
+`release` uses 8156 of 8192 bytes of flash and 367 of 512 bytes of RAM. New features need room made elsewhere first. A new glyph costs its number of columns plus one byte.
 
 The helper images for transfer checks live outside these environments, in [`firmware/bench/`](../firmware/bench/); see [Transfer Bench](./transfer-bench.md).

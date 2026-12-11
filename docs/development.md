@@ -56,6 +56,10 @@ After a change to the modem, the receiver, the storage layout or a sender, follo
 The released image has to keep the supply figures and the behaviour that [Power Consumption](./power.md) describes.
 After a change to the main loop, the sleep modes or the shutdown path, follow the checklist at the end of that page: the board model with `npm run power:simulate`, then the checks on a real board.
 
+## Font Changes
+
+The characters of a text and their glyphs come from one table, [`firmware/lib/Display/font.json`](../firmware/lib/Display/font.json), which the editor copies. After a change to it, to the glyph lookup or to the built-in texts, follow [Character Set](./character-set.md): `npm run font:generate`, `npm test`, the size line of `release`, `npm run font:simulate` with the new image, and the copy of the table in the editor.
+
 ## Source Layout
 
 - [`firmware/src/main.cpp`](../firmware/src/main.cpp)

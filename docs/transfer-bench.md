@@ -11,6 +11,7 @@ A change that touches when the CPU sleeps or what is switched on has checks of i
 | `npm run library:read` | list what a board has stored, for example after a transfer from a browser | programmer |
 | `npm run transfer:simulate` | run the sender through a model of the audio input into the firmware's decoder | C++ compiler |
 | `npm run power:simulate` | run a firmware image in a model of the whole board and compare it with another image, see [Power Consumption](./power.md) | nothing |
+| `npm run font:simulate` | let a firmware image scroll a text in the same model and compare the matrix with the font table, see [Character Set](./character-set.md) | nothing |
 | `npm run adc:capture` | record what the audio input looks like to the ADC | audio cable, programmer |
 | `npm run matrix:shots` | photograph the LED matrix through an Android phone | phone, `adb`, `ffmpeg` |
 
@@ -273,4 +274,4 @@ The host side is `scripts/lib/adc-capture.mjs`. When a capture has finished, the
 2. `npm run transfer:simulate -- --sweep`
 3. build `release` and the two helper images
 4. on the board: the calls of the table in [Checking A Transfer On The Board](#checking-a-transfer-on-the-board); the full library with the old signals as a comparison, see [Comparing Two Firmware Images](#comparing-two-firmware-images)
-5. for a change to the editor: a transfer from the browser to firmware 1.1 and to `firmware_v1.0_en.hex`, each checked with `npm run library:read -- --full`
+5. for a change to the editor: a transfer from the browser to firmware 1.1 and to `firmware_v1.0_en.hex`, each checked with `npm run library:read -- --full`. A text with special characters has to arrive with them on the current firmware and in its ASCII spelling on `firmware_v1.0_en.hex`, see [Character Set](./character-set.md)

@@ -34,7 +34,10 @@ Both protocols end with the same bytes on the external EEPROM (M24C64, 256 pages
   - header: type in the upper four bits of the first byte (`1` text, `2` animation), payload length in the remaining twelve bits
   - metadata of a text: `speed << 4 | delay * 2`, then `direction << 4 | repeat`
   - metadata of an animation: `speed`, then `delay << 4 | repeat`
-  - payload: the characters of a text, or eight column bytes per animation frame
+  - payload: one byte per character of a text, or eight column bytes per animation frame
+
+A text byte is the position of the character's glyph in the font: 32 to 126 are ASCII, the other bytes up to 135 are the special characters firmware 1.3 added, see [Character Set](./character-set.md).
+The two parts of the combined signal spell such a text differently. The fast signal carries the bytes of the font (`Grüße` is 5 bytes). The old signals carry an ASCII spelling (`Gruesse`, 7 bytes), because the firmware that depends on them has glyphs for ASCII only. A sender has to check the size of the library for both spellings.
 
 The two protocols differ in one detail that does not matter to the firmware but lets the bench tell them apart:
 the fast protocol writes whole pages padded with zeros, the old receiver writes its 32-byte buffer as it is, so the unused end of an entry's last page repeats bytes of the page before.

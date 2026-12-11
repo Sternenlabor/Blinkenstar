@@ -4,7 +4,7 @@
 
 On normal power-up, the `release` firmware does one of two things:
 
-- if storage is empty, it scrolls the built-in `Storage is empty` message, which starts with the firmware version, for example `v1.2`
+- if storage is empty, it scrolls the built-in `Storage is empty` message, which starts with the firmware version, for example `v1.3`
 - if storage contains saved content, it restores the first stored text or animation
 
 ## During Transfer

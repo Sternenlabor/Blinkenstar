@@ -16,6 +16,7 @@
 - Design notes and scoped implementation records live in `docs/superpowers/specs/` and `docs/superpowers/plans/`.
 - The audio transfer is shared with the web editor (`Sternenlabor/Blinkenstar-Webedit`). `docs/transfer-protocol.md` is its reference and `docs/transfer-bench.md` describes the tools that check it.
 - `docs/power.md` describes what the firmware does to save supply current and the board model that checks it.
+- The characters of a text and their glyphs are shared with the web editor as well. `firmware/lib/Display/font.json` is their one source, `firmware/lib/Display/font.h` is generated from it, and `docs/character-set.md` is the reference.
 
 ## Build, Run, Test
 
@@ -29,6 +30,9 @@
 - Run a firmware image in the model of the whole board and compare it with firmware 1.1: `npm run power:simulate -- --against firmware/bench/reference/firmware_v1.1_en.hex`
 - Record the audio input as the ADC sees it: `npm run adc:capture`
 - Photograph the LED matrix through an Android phone: `npm run matrix:shots`
+- Write `font.h` from the font table: `npm run font:generate`
+- Draw a text with the glyphs of the font table: `npm run font:preview -- "Grüße ♥"`
+- Let a firmware image scroll a text in the model of the board and compare the matrix with the font table: `npm run font:simulate -- --firmware firmware/dist/release/firmware_en.hex`
 - Build firmware from `firmware/` with the checked-in PlatformIO environments, for example `pio run -e release`.
 - Use `firmware/dist/flash.sh` on Unix-like hosts or `firmware/dist/flash.bat` on Windows when you need to flash an already-built `.hex` from `firmware/dist/` with fuse programming.
 - The supported firmware environments are `release`, `debugwire`, `jp1debug`, and `hwdiag`.
@@ -37,6 +41,7 @@
 - If you touch transfer framing or transfer-tone generation, run `npm test` and use `npm run transfer:test` when bench validation matters.
 - If you touch the modem, the receiver, the fast transfer or the combined signal, also run `npm run transfer:simulate -- --sweep`, follow the checklist at the end of `docs/transfer-bench.md` when a board is available, and keep `docs/transfer-protocol.md`, the shared reference vector and the web editor's sender in step.
 - If you touch the main loop, the sleep modes, the shutdown path or anything else that decides when the CPU, the ADC or the audio input are on, also run `npm run power:simulate -- --against firmware/bench/reference/firmware_v1.1_en.hex` and follow the checklist at the end of `docs/power.md`.
+- If you touch the font table, the glyph lookup or the built-in texts, run `npm run font:generate`, `npm test` and `npm run font:simulate` with the new image, keep `docs/character-set.md` and the editor's copy of the table (`src/font.json`) in step, and never move a character to another byte.
 - If you change firmware that ships, refresh `firmware/dist/release/` as described in `docs/firmware.md`; the power simulation tests of `npm test` run the image in that directory.
 - If you touch sine-wave generation or audio-output helpers, run `npm test` and use `npm run tone:test` when output-path validation matters.
 - If you touch `firmware/` source or `firmware/platformio.ini`, run `npm test` and build the relevant PlatformIO environment or environments.

@@ -14,6 +14,7 @@ Texts and animations are made in the web editor ([Sternenlabor/Blinkenstar-Webed
 Since firmware 1.1 the board also understands a fast transfer that needs about 32 seconds for a full library instead of three and a half minutes and works at a much lower volume.
 The editor plays one signal for every firmware version, so older boards keep working without a setting; see [Transfer Protocol](./docs/transfer-protocol.md).
 Firmware 1.2 does the same with less supply current, above all while the board is switched off; see [Power Consumption](./docs/power.md).
+Since firmware 1.3 a text can contain special characters such as `ä`, `Ü`, `ß`, `é`, `ñ`, `€` and `♥`; see [Character Set](./docs/character-set.md).
 
 ## Docs
 
@@ -89,9 +90,20 @@ Run the firmware in a model of the board, without hardware, to see where the sup
 npm run power:simulate
 ```
 
+Draw a text with the glyphs of the font, and check in the board model that a firmware image shows it that way:
+
+```bash
+npm run font:preview -- "Grüße ♥"
+```
+
+```bash
+npm run font:simulate -- "Grüße ♥"
+```
+
 See [Bench And Debug](./docs/bench-and-debug.md) for JP1 wiring, diagnostic images, and recommended bring-up order,
 [Transfer Bench](./docs/transfer-bench.md) for the transfer checks, the simulation, the ADC capture and the camera helper,
-and [Power Consumption](./docs/power.md) for the board model.
+[Power Consumption](./docs/power.md) for the board model,
+and [Character Set](./docs/character-set.md) for the font tools.
 
 ## License
 

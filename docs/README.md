@@ -17,6 +17,8 @@ The design and implementation records in [`docs/superpowers/`](./superpowers/) r
   How texts and animations travel through the audio cable: the fast protocol of firmware 1.1, the older ones, and how one signal serves every firmware version.
 - [Transfer Bench](./transfer-bench.md)
   Tools that check a transfer on a real board, simulate it without hardware, measure the audio input, and photograph the display.
+- [Character Set](./character-set.md)
+  Which characters a text can have since firmware 1.3, the font table behind them, and what older firmware gets instead.
 - [Power Consumption](./power.md)
   What draws current, what firmware 1.2 does about it, and the board model that shows where the supply current goes.
 - [Hardware Guide](./hardware.md)
