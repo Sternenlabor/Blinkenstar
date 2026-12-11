@@ -224,7 +224,7 @@ test('protocol is identified from the padding of a completely read library', asy
      * @returns {(wanted: number[], options: object) => Promise<{checksums: Map<number, number>, indexBytes: Uint8Array}>} Reader for identifyProtocol().
      */
     const boardWith = (pages) => async (wanted, options) => {
-        requests.push({ wanted, flash: options.flash })
+        requests.push({ wanted, flash: options.flash, indexLength: options.indexLength })
         return { checksums: new Map([...pages].map(([page, data]) => [page, crc16(data)])), indexBytes: expectedIndexBytes(entries) }
     }
 
@@ -235,7 +235,8 @@ test('protocol is identified from the padding of a completely read library', asy
     )
     assert.equal(await identifyProtocol(library, { helperHex: 'eecheck.hex', readState: boardWith(new Map()) }), null)
     // The helper firmware is already on the board after the listing.
-    assert.deepEqual(requests[0], { wanted: [0, 8, 9, 10, 11], flash: false })
+    // The entry count and one start page per entry are compared.
+    assert.deepEqual(requests[0], { wanted: [0, 8, 9, 10, 11], flash: false, indexLength: 4 })
 
     const heads = await readLibrary({ helperHex: 'eecheck.hex', read: fakeBoard([animationEntry(40)]).read })
     await assert.rejects(() => identifyProtocol(heads, { helperHex: 'eecheck.hex', readState: boardWith(new Map()) }), /read completely/)

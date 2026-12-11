@@ -130,6 +130,7 @@ export async function identifyProtocol(library, { readState = readBoardState, ..
     }
 
     const stored = library.entries.map(({ entry }) => entry.stored)
-    const state = await readState(pagesToJudge(stored), { ...options, flash: false })
+    // One start page per entry has to be compared, however many entries there are.
+    const state = await readState(pagesToJudge(stored), { ...options, flash: false, indexLength: 1 + stored.length })
     return judgeTransfer(stored, stored, state.checksums, state.indexBytes).storedBy
 }

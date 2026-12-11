@@ -66,7 +66,7 @@ function createImages(t) {
 /**
  * Create a board whose steps only record what was asked of them.
  *
- * @param {(pages: number[]) => {checksums: Map<number, number>, indexBytes: Uint8Array}} readBoardState Answer of the pretended board.
+ * @param {(pages: number[], indexLength: number) => {checksums: Map<number, number>, indexBytes: Uint8Array}} readBoardState Answer of the pretended board.
  * @param {object} [extra={}] Additional board steps.
  * @returns {{steps: string[], logs: string[], board: object}} Recorded steps, log lines and the board.
  */
@@ -98,11 +98,12 @@ function recordingBoard(readBoardState, extra = {}) {
              * Record a read-back and return the pretended board state.
              *
              * @param {number[]} pages Pages that were asked for.
+             * @param {number} indexLength Index bytes that were asked for.
              * @returns {Promise<{checksums: Map<number, number>, indexBytes: Uint8Array}>} Board state.
              */
-            readBoardState: async (pages) => {
+            readBoardState: async (pages, indexLength) => {
                 steps.push(`read ${pages.join(',')}`)
-                return readBoardState(pages)
+                return readBoardState(pages, indexLength)
             },
             /**
              * Record a wait.
@@ -507,6 +508,31 @@ test('verification can play several transfers without a reset', async (t) => {
     )
     assert.equal(steps.filter((step) => step.startsWith('play')).length, 3)
     assert.ok(logs.includes('Camera contact sheet: after-sheet.jpg'))
+})
+
+/**
+ * A full library has about a hundred entries. The index of the old protocol is compared byte by byte, so
+ * the read-back has to be asked for one byte per entry and the entry count.
+ */
+test('verification asks for the whole index of a large library', async (t) => {
+    const options = { ...parseVerifyArgs(['--compatible', '--pages', '248'], {}), ...createImages(t) }
+    const transfer = createBenchTransfer(options, createRandom(7))
+    const index = expectedIndexBytes(transfer.compatibleEntries)
+    const asked = []
+    const { board } = recordingBoard((_pages, indexLength) => {
+        asked.push(indexLength)
+        // Like the board: whole raw answers, never fewer bytes than were asked for.
+        return {
+            checksums: checksumsOf(expectedCompatiblePages(transfer.compatibleEntries)),
+            indexBytes: Uint8Array.from([...index, ...new Array(28).fill(0xff)]).subarray(0, Math.max(60, indexLength))
+        }
+    })
+
+    const result = await verifyTransfer(options, { ...board, createTransfer: () => transfer })
+
+    assert.ok(transfer.compatibleEntries.length > 59)
+    assert.deepEqual(asked, [1 + transfer.compatibleEntries.length])
+    assert.deepEqual(result, { ok: true, message: 'The library was stored correctly by the old protocol.' })
 })
 
 /**

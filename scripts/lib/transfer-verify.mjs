@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { SAMPLE_RATE, joinSamples, parseOptions, resolveRepoRoot, silence } from './bench-io.mjs'
-import { judgeTransfer, pagesToJudge, programmerOptionsFromEnv, restoreFirmware } from './eeprom-check.mjs'
+import { expectedIndexBytes, judgeTransfer, pagesToJudge, programmerOptionsFromEnv, restoreFirmware } from './eeprom-check.mjs'
 import {
     DATA_PAGES,
     DEFAULT_AMPLITUDE,
@@ -281,7 +281,7 @@ export function describeVerdict(expected, verdict) {
  * Run one verification on the board.
  *
  * @param {object} options Parsed options, see parseVerifyArgs().
- * @param {{flash: (hexPath: string) => Promise<void>, play: (samples: Float32Array) => Promise<void>, readBoardState: (pages: number[]) => Promise<{checksums: Map<number, number>, indexBytes: Uint8Array}>, sleep: (ms: number) => Promise<void>, log: (message: string) => void, createTransfer?: (options: object) => {samples: Float32Array, fastEntries: Uint8Array[], compatibleEntries: Uint8Array[], fastSeconds: number}, takeShots?: (name: string) => Promise<string>}} board Hardware steps; createTransfer replaces the bench encoder (used for the web editor's signal).
+ * @param {{flash: (hexPath: string) => Promise<void>, play: (samples: Float32Array) => Promise<void>, readBoardState: (pages: number[], indexLength: number) => Promise<{checksums: Map<number, number>, indexBytes: Uint8Array}>, sleep: (ms: number) => Promise<void>, log: (message: string) => void, createTransfer?: (options: object) => {samples: Float32Array, fastEntries: Uint8Array[], compatibleEntries: Uint8Array[], fastSeconds: number}, takeShots?: (name: string) => Promise<string>}} board Hardware steps; createTransfer replaces the bench encoder (used for the web editor's signal).
  * @returns {Promise<{ok: boolean, message: string}>} Outcome and a one-line explanation.
  */
 export async function verifyTransfer(options, board) {
@@ -320,7 +320,9 @@ export async function verifyTransfer(options, board) {
 
     try {
         board.log('Reading the EEPROM back through the helper firmware')
-        const state = await board.readBoardState(pagesToJudge(transfer.fastEntries, transfer.compatibleEntries))
+        // The index is compared byte by byte, so it has to be read as far as the library has entries.
+        const indexLength = expectedIndexBytes(transfer.compatibleEntries).length
+        const state = await board.readBoardState(pagesToJudge(transfer.fastEntries, transfer.compatibleEntries), indexLength)
         const verdict = judgeTransfer(transfer.fastEntries, transfer.compatibleEntries, state.checksums, state.indexBytes)
         return describeVerdict(expectedOutcome(options), verdict)
     } finally {

@@ -272,7 +272,7 @@ export function pagesToJudge(fastEntries, compatibleEntries = fastEntries) {
  * @param {ArrayLike<number>[]} fastEntries Library the fast signal carried.
  * @param {ArrayLike<number>[]} compatibleEntries Library the old signal carried.
  * @param {Map<number, number>} checksums CRC-16 by page number as read from the board.
- * @param {Uint8Array} indexBytes Raw bytes from the start of index page 0.
+ * @param {Uint8Array} indexBytes Raw bytes from the start of index page 0; they have to cover expectedIndexBytes(compatibleEntries).
  * @returns {{storedBy: 'fast'|'compatible'|'both'|null, empty: boolean, indexOk: boolean, fastMismatches: number[], compatibleMismatches: number[]}} Verdict and details.
  */
 export function judgeTransfer(fastEntries, compatibleEntries, checksums, indexBytes) {
@@ -404,6 +404,37 @@ export async function queryHelper(requests, { helperHex, flash = true, settleMs 
 }
 
 /**
+ * Plan the raw requests that cover consecutive bytes from a page boundary on.
+ *
+ * @param {number} startPage Page the bytes start at.
+ * @param {number} length Number of bytes that are needed.
+ * @returns {Array<{startPage: number, request: number}>} Requests for the helper firmware, in order.
+ */
+function planRawRequests(startPage, length) {
+    // An answer holds 60 bytes from a page start, so each further request adds one page of 32 new bytes.
+    const requestCount = length <= RAW_BYTES_PER_REQUEST ? 1 : 1 + Math.ceil((length - RAW_BYTES_PER_REQUEST) / PAGE_BYTES)
+
+    return Array.from({ length: requestCount }, (_, index) => ({ startPage: (startPage + index) & 0xff, request: REQUEST_RAW }))
+}
+
+/**
+ * Stitch the overlapping answers to the requests of planRawRequests() together.
+ *
+ * @param {Array<{startPage: number}>} requests Requests as planned.
+ * @param {Uint8Array[]} answers Internal EEPROM contents after each request.
+ * @returns {Uint8Array} All bytes the answers cover, from the first request's page start on.
+ */
+function joinRawAnswers(requests, answers) {
+    const bytes = new Uint8Array(RAW_BYTES_PER_REQUEST + (requests.length - 1) * PAGE_BYTES)
+
+    requests.forEach((request, index) => {
+        bytes.set(parseRawBytes(answers[index], request.startPage), index * PAGE_BYTES)
+    })
+
+    return bytes
+}
+
+/**
  * Read consecutive bytes of the external EEPROM, starting at a page boundary.
  *
  * @param {number} startPage Page the bytes start at.
@@ -412,39 +443,34 @@ export async function queryHelper(requests, { helperHex, flash = true, settleMs 
  * @returns {Promise<Uint8Array>} The bytes.
  */
 export async function readBytes(startPage, length, options) {
-    // An answer holds 60 bytes from a page start, so each further request adds one page of 32 new bytes.
-    const requestCount = length <= RAW_BYTES_PER_REQUEST ? 1 : 1 + Math.ceil((length - RAW_BYTES_PER_REQUEST) / PAGE_BYTES)
-    const requests = Array.from({ length: requestCount }, (_, index) => ({ startPage: (startPage + index) & 0xff, request: REQUEST_RAW }))
+    const requests = planRawRequests(startPage, length)
     const answers = await queryHelper(requests, options)
-    const bytes = new Uint8Array(RAW_BYTES_PER_REQUEST + (requestCount - 1) * PAGE_BYTES)
 
-    answers.forEach((answer, index) => {
-        bytes.set(parseRawBytes(answer, requests[index].startPage), index * PAGE_BYTES)
-    })
-
-    return bytes.subarray(0, length)
+    return joinRawAnswers(requests, answers).subarray(0, length)
 }
 
 /**
  * Read the checksums of a set of pages and the start of the index from the board.
  *
+ * The index is read as raw bytes because the old protocol leaves the unused part of the index pages as
+ * it was, so their checksums say nothing. One request covers the entry count and 59 start pages; a
+ * library with more entries needs `indexLength`, see expectedIndexBytes().
+ *
  * @param {Iterable<number>} pages Pages to check.
- * @param {{helperHex: string, settleMs?: number, avrdudeBin?: string, mcu?: string, programmer?: string, port?: string}} options Helper image and programmer options.
- * @returns {Promise<{checksums: Map<number, number>, indexBytes: Uint8Array}>} Page checksums and the first bytes of page 0.
+ * @param {{helperHex: string, indexLength?: number, settleMs?: number, avrdudeBin?: string, mcu?: string, programmer?: string, port?: string}} options Helper image and programmer options; `indexLength` is the number of index bytes that are needed (default 60).
+ * @returns {Promise<{checksums: Map<number, number>, indexBytes: Uint8Array}>} Page checksums and the bytes from the start of page 0, at least `indexLength` of them.
  */
-export async function readBoardState(pages, options) {
-    const requests = [
-        { startPage: 0, request: REQUEST_RAW },
-        ...planRequests(pages).map((startPage) => ({ startPage, request: REQUEST_CHECKSUMS }))
-    ]
+export async function readBoardState(pages, { indexLength = RAW_BYTES_PER_REQUEST, ...options }) {
+    const indexRequests = planRawRequests(0, indexLength)
+    const requests = [...indexRequests, ...planRequests(pages).map((startPage) => ({ startPage, request: REQUEST_CHECKSUMS }))]
     const answers = await queryHelper(requests, options)
     const checksums = new Map()
 
-    for (let index = 1; index < requests.length; index += 1) {
+    for (let index = indexRequests.length; index < requests.length; index += 1) {
         for (const [page, checksum] of parseChecksums(answers[index], requests[index].startPage)) {
             checksums.set(page, checksum)
         }
     }
 
-    return { checksums, indexBytes: parseRawBytes(answers[0], 0) }
+    return { checksums, indexBytes: joinRawAnswers(indexRequests, answers) }
 }

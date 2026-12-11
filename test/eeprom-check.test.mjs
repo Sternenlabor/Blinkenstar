@@ -499,6 +499,26 @@ test('board state is read through the helper firmware', async (t) => {
 })
 
 /**
+ * A library with more than 59 entries has start pages beyond the first raw answer. The old protocol's
+ * index can only be compared byte by byte, so the read has to reach as far as the caller says.
+ */
+test('board state covers as many index bytes as were asked for', async (t) => {
+    const fake = installFakeAvrdude(t)
+    const helperHex = path.join(path.dirname(fake.bin), 'eecheck.hex')
+
+    const state = await readBoardState([8], { helperHex, avrdudeBin: fake.bin, settleMs: 0, indexLength: 100 })
+
+    // Three overlapping raw answers: 60 bytes and two more pages.
+    assert.deepEqual([...state.indexBytes], [...fakePage(0), ...fakePage(1), ...fakePage(2), ...fakePage(3).subarray(0, 28)])
+    assert.equal(state.checksums.get(8), crc16(fakePage(8)))
+    // One run with the helper and the first request, then one per answer: three for the index, one for the checksums.
+    assert.equal(fake.calls().length, 5)
+
+    const short = await readBoardState([8], { helperHex, avrdudeBin: fake.bin, settleMs: 0, indexLength: 60 })
+    assert.equal(short.indexBytes.length, 60)
+})
+
+/**
  * Raw reads return 60 bytes per request; longer stretches are stitched together page by page.
  */
 test('consecutive bytes are read with overlapping raw requests', async (t) => {

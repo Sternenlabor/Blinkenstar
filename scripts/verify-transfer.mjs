@@ -52,7 +52,7 @@ async function main() {
         // Writing the fuses as well undoes the self-programming fuse the ADC capture firmware needs.
         flash: (hexPath) => flashFirmware(hexPath, { writeFuses: true, ...programmer }),
         play: (samples) => playSamples(samples, { wavFile: options.wavFile }),
-        readBoardState: (pages) => readBoardState(pages, { helperHex: options.helperHex, ...programmer }),
+        readBoardState: (pages, indexLength) => readBoardState(pages, { helperHex: options.helperHex, indexLength, ...programmer }),
         sleep,
         log: (message) => console.log(message),
         takeShots: (name) => captureContactSheet({ name }),
