@@ -122,6 +122,60 @@ The one visible change is the German error text, which is spelled `Übertragungs
 [`firmware/test/FontHost.cpp`](../firmware/test/FontHost.cpp) compiles the lookup for the host.
 `npm test` runs it for all 256 bytes and compares the result with the table.
 
+## Checking An Image
+
+`npm run font:simulate` runs a firmware image in the model of the board (see [Power Consumption](./power.md)) with a text in its EEPROM
+and compares every picture on the LED matrix with the glyphs of the table. Without a text it takes every character the font has:
+
+```bash
+npm run font:simulate -- --firmware firmware/dist/release/firmware_en.hex
+```
+
+```text
+firmware_en.hex (firmware 1.3)
+"☺☹♥ÄÖÜäöüßàáâåæçèéêëìíîïñòóôøùú !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~ûÉÅÆØ¿¡€°": 135 bytes, 758 pictures until the text is around once
+Every picture on the matrix is the one the font table defines.
+```
+
+For an image that draws something else it shows the first picture that differs, here firmware 1.1 at the `ü` of `Grüße`, and ends with status 1:
+
+```bash
+npm run font:simulate -- --firmware firmware/bench/reference/firmware_v1.1_en.hex "Grüße"
+```
+
+```text
+firmware_v1.1_en.hex (firmware 1.1)
+"Grüße": 5 bytes, 38 pictures until the text is around once
+Picture 14 differs.
+
+The font table:
+········
+········
+········
+·█··██·█
+·█·█···█
+·██····█
+·█·····█
+·█······
+
+The image:
+········
+········
+········
+·█··██··
+·█·█····
+·██·····
+·█······
+·█······
+```
+
+`--reverse` lets the text move from left to right, the direction in which the firmware reads a glyph from its last column.
+
+`npm test` runs the same comparison for the two images in `firmware/dist/release/` ([`test/display-simulation.test.mjs`](../test/display-simulation.test.mjs)):
+every character in both directions, a text longer than the 128 bytes the firmware reads at a time, and bytes behind the last glyph.
+Its power simulation tests compare the same images with firmware 1.1 picture by picture, for stored ASCII texts and for the built-in text.
+The code is in [`scripts/lib/display-simulation.mjs`](../scripts/lib/display-simulation.mjs).
+
 ## Older Firmware
 
 A board with firmware before 1.3 shows a blank for the bytes 1 to 31 and something random for the bytes above 126.
@@ -148,7 +202,7 @@ The bench tools follow the same rule: `scripts/lib/transfer-tone.mjs` encodes th
 1. Add the glyph at the end of `glyphs` in `font.json`, with the next free `code` and a `fallback`.
 2. Run `npm run font:generate` and look at the result with `npm run font:preview -- "<text>"`.
 3. Build `release` and check the size line. A glyph costs its number of columns plus one byte of flash, and the image has little room left, see the [Firmware Guide](./firmware.md).
-4. Refresh `firmware/dist/release/` as the Firmware Guide describes, and run `npm test`.
+4. Run `npm run font:simulate` with the new image, refresh `firmware/dist/release/` as the Firmware Guide describes, and run `npm test`.
 5. Copy `font.json` to `src/font.json` in the editor repository and run its tests. Its text input accepts every character of the table.
 6. Add the character to the table on this page.
 

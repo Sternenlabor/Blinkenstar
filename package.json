@@ -14,6 +14,7 @@
         "matrix:shots": "node scripts/matrix-shots.mjs",
         "font:generate": "node scripts/generate-font.mjs",
         "font:preview": "node scripts/preview-text.mjs",
+        "font:simulate": "node scripts/simulate-text.mjs",
         "flash:auto": "node scripts/auto-flash.mjs"
     },
     "dependencies": {
