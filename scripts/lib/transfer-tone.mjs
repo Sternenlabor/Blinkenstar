@@ -161,6 +161,17 @@ function assertSupportedPattern(pattern) {
 }
 
 /**
+ * Build the bytes the firmware stores for one pattern: frame header, metadata and payload.
+ *
+ * @param {{type: string, text: string, speed: number, delay: number, direction: number, repeat: number}} pattern Pattern to encode.
+ * @returns {number[]} Stored bytes of the pattern.
+ */
+export function encodePatternBytes(pattern) {
+    assertSupportedPattern(pattern)
+    return [...createTextFrameHeader(pattern.text), ...createLegacyTextHeader(pattern), ...toAsciiBytes(pattern.text)]
+}
+
+/**
  * Build the raw legacy transfer frame bytes for one or more patterns.
  *
  * @param {Array<{type: string, text: string, speed: number, delay: number, direction: number, repeat: number}>} patterns Patterns to encode.
@@ -170,13 +181,7 @@ function buildLegacyRawBytes(patterns) {
     const bytes = [...LEGACY_START]
 
     for (const pattern of patterns) {
-        assertSupportedPattern(pattern)
-        bytes.push(
-            ...LEGACY_BLOCK,
-            ...createTextFrameHeader(pattern.text),
-            ...createLegacyTextHeader(pattern),
-            ...toAsciiBytes(pattern.text)
-        )
+        bytes.push(...LEGACY_BLOCK, ...encodePatternBytes(pattern))
     }
 
     bytes.push(...LEGACY_END)
