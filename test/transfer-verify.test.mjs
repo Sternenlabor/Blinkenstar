@@ -334,9 +334,11 @@ test('bench transfer honours level, passes, a separate fast library and a missin
     const quiet = createBenchTransfer({ ...base, fastAmplitude: 0.25 }, createRandom(2))
     assert.ok(quiet.samples.every((sample) => Math.abs(Math.abs(sample) - 0.25) < 1e-6))
 
+    // The same seed gives the same library and session id, so the two signals differ by the commit block only.
     const dropped = createBenchTransfer({ ...base, passes: 1, dropCommit: true }, createRandom(2))
     assert.ok(onePass.samples.length - dropped.samples.length >= blockSamples)
     assert.ok(onePass.samples.length - dropped.samples.length < 2 * blockSamples)
+    assert.deepEqual(createBenchTransfer({ ...base, passes: 1 }, createRandom(2)).samples, onePass.samples)
     // The library the board is checked against is still the complete one.
     assert.deepEqual(dropped.fastEntries, onePass.fastEntries)
 

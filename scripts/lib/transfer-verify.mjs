@@ -13,7 +13,6 @@ import {
     createFastIntervals,
     encodeFastBlocks,
     encodeFastEntries,
-    randomSessionId,
     renderIntervals
 } from './fast-transfer.mjs'
 import { FALLBACK_PAUSE_SECONDS, TRANSFER_MODES } from './transfer-signal.mjs'
@@ -205,7 +204,9 @@ export function createBenchTransfer(options, random = Math.random) {
     let fastSeconds = 0
 
     if (options.mode !== 'compatible') {
-        const blocks = encodeFastBlocks(buildStorageImage(fastEntries), randomSessionId())
+        // The id comes from the same source as the library, so a seeded source gives a reproducible signal. 0 is reserved.
+        const sessionId = 1 + Math.floor(random() * 0xffff)
+        const blocks = encodeFastBlocks(buildStorageImage(fastEntries), sessionId)
         // Page 0 travels last and commits the transfer; without it the receiver must not keep the library.
         const sent = options.dropCommit ? blocks.slice(0, -1) : blocks
         const fast = renderIntervals(createFastIntervals(sent, { passes: options.passes }), options.fastAmplitude)
