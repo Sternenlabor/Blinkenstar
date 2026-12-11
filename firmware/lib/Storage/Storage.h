@@ -113,6 +113,16 @@ public:
      * @param data pattern data. Must be at least 32 bytes
      */
     void append(uint8_t *data);
+
+    /**
+     * Write one 32-byte EEPROM page by its absolute page number. Pages 0 to 7
+     * are the metadata area, page 8 is the first data page. Used by the fast
+     * transfer, which receives the EEPROM image page by page.
+     *
+     * @param page page number (EEPROM address divided by 32)
+     * @param data page contents. Must be at least 32 bytes
+     */
+    void writePage(uint8_t page, uint8_t *data);
 };
 
 extern Storage storage;

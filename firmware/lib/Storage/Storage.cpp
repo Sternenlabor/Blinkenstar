@@ -140,3 +140,9 @@ void Storage::append(uint8_t *data)
         first_free_page++;
     }
 }
+
+void Storage::writePage(uint8_t page, uint8_t *data)
+{
+    // Eight 32-byte pages share one value of the EEPROM's high address byte.
+    twiBus.write(I2C_EEPROM_ADDR, page / 8, (page % 8) * 32, 32, data);
+}

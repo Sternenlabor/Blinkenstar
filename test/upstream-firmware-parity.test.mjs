@@ -50,7 +50,9 @@ function receiverRestoresUpstreamInterruptedTransferTimeout() {
     assert.match(receiverHeader, /FRAME_TIMEOUT_MS = 4000UL/)
     assert.match(receiverHeader, /unsigned long frame_timeout_at_ms_ = 0;/)
     assert.match(receiverSource, /frame_timeout_at_ms_ = now_ms \+ FRAME_TIMEOUT_MS;/)
-    assert.match(receiverSource, /if \(state_ != START1 && frame_timeout_at_ms_ != 0 && \(long\)\(now_ms - frame_timeout_at_ms_\) >= 0\)/)
+    // The deadline also guards fast transfers, during which the slow parser stays in START1; it is
+    // cleared whenever a transfer ends, so a non-zero value alone means "transfer in progress".
+    assert.match(receiverSource, /if \(frame_timeout_at_ms_ != 0 && \(long\)\(now_ms - frame_timeout_at_ms_\) >= 0\)\s*\{\s*handleTimeout_\(\);/)
     assert.match(receiverSource, /showTimeoutPattern\(\);/)
     assert.match(receiverSource, /state_ = START1;[\s\S]*frame_payload_complete_ = false;[\s\S]*fecModem\.clear\(\);/s)
 }

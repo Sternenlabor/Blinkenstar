@@ -1,12 +1,13 @@
 #include <Arduino.h>
 #include <stdint.h>
 
-// provide dummy FW_REV_MAJOR/MINOR so static_patterns.h compiles
+// Firmware version shown in the boot text ("v1.1 - Blinkenstar ..."), one digit each.
+// 1.1 is the first version that understands the fast transfer protocol next to the original one.
 #ifndef FW_REV_MAJOR
 #define FW_REV_MAJOR 1
 #endif
 #ifndef FW_REV_MINOR
-#define FW_REV_MINOR 0
+#define FW_REV_MINOR 1
 #endif
 
 // --- Animation definitions ---

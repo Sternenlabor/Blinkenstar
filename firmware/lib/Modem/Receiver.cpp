@@ -165,10 +165,12 @@ void ModemReceiver::begin()
     frame_timeout_at_ms_ = 0;
     frame_complete_ = false;
     frame_payload_complete_ = false;
+#ifdef MODEM_DIAGNOSTICS
     diag_start_count_ = 0;
     diag_start_capture_ = false;
     diag_events_ = 0;
     diag_length_ = 0;
+#endif
 #ifdef DIAG_RX
     diag_hex_len = 0;
     diag_capture_count = 0;
@@ -224,11 +226,16 @@ void ModemReceiver::handleTimeout_()
     frame_timeout_at_ms_ = 0;
     frame_complete_ = false;
     frame_payload_complete_ = false;
+    fecModem.clear();
+#ifdef MODEM_DIAGNOSTICS
     diag_start_count_ = 0;
     diag_start_capture_ = false;
     diag_length_ = 0;
-    fecModem.clear();
     g_modem.clearRecentRaw();
+#endif
+#ifdef MODEM_FAST_RX
+    fast_session_.abort();
+#endif
     showTimeoutPattern();
     debuglog::println("RX TIMEOUT");
 #ifdef DIAG_RX
@@ -253,11 +260,41 @@ void ModemReceiver::process()
 #endif
 
     unsigned long now_ms = millis();
-    if (state_ != START1 && frame_timeout_at_ms_ != 0 && (long)(now_ms - frame_timeout_at_ms_) >= 0)
+    // The deadline is only armed while a slow frame or a fast transfer is in progress.
+    if (frame_timeout_at_ms_ != 0 && (long)(now_ms - frame_timeout_at_ms_) >= 0)
     {
         handleTimeout_();
         return;
     }
+
+#ifdef MODEM_FAST_RX
+    processFastBlock_(now_ms);
+    if (slow_hold_until_ms_ != 0)
+    {
+        if ((long)(now_ms - slow_hold_until_ms_) >= 0)
+        {
+            slow_hold_until_ms_ = 0;
+        }
+        else
+        {
+            /*
+             * The slow demodulator turns the fast signal into random bytes, and the editor follows the
+             * fast signal with the slow one so that boards with older firmware receive the same data.
+             * Neither may reach the slow parser while the fast transfer is running or has just finished.
+             * After a finished transfer every byte keeps the hold alive, so it lasts until the editor is quiet.
+             */
+            if (fecModem.available())
+            {
+                fecModem.clear();
+                if (!fast_session_.active())
+                {
+                    slow_hold_until_ms_ = now_ms + SLOW_HOLD_MS;
+                }
+            }
+            return;
+        }
+    }
+#endif
 
     uint8_t budget = 32;
     while (budget-- && fecModem.available())
@@ -270,6 +307,7 @@ void ModemReceiver::process()
         }
         // Blink top-left pixel for 2 frames to indicate byte arrival
         display.setIndicator(0, 0, 2);
+#ifdef MODEM_DIAGNOSTICS
         // Record last 8 decoded bytes for diagnostics
         diag_last8_[diag_idx_] = b;
         diag_idx_ = (uint8_t)((diag_idx_ + 1) & 0x07);
@@ -281,6 +319,7 @@ void ModemReceiver::process()
                 diag_start_capture_ = false;
             }
         }
+#endif
 
 #ifdef DIAG_RX
         // Show RAW bytes (pre-FEC) after START: capture 4 and display
@@ -334,9 +373,15 @@ void ModemReceiver::process()
                 armFrameTimeout_(now_ms);
                 frame_payload_complete_ = false;
                 diaglog::markStart();
-                diag_events_ |= DIAG_EVENT_START;
+                noteEvent_(DIAG_EVENT_START);
+#ifdef MODEM_DIAGNOSTICS
                 diag_start_count_ = 0;
                 diag_start_capture_ = true;
+#endif
+#ifdef MODEM_FAST_RX
+                // A slow frame replaces whatever a fast transfer had stored so far.
+                fast_session_.abort();
+#endif
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("S");
 #endif
@@ -373,7 +418,7 @@ void ModemReceiver::process()
                 state_ = PATTERN2;
                 diaglog::setState(static_cast<uint8_t>(state_));
                 diaglog::markPattern1();
-                diag_events_ |= DIAG_EVENT_PATTERN1;
+                noteEvent_(DIAG_EVENT_PATTERN1);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("1");
 #endif
@@ -391,7 +436,7 @@ void ModemReceiver::process()
                     break;
                 }
                 diaglog::markEnd();
-                diag_events_ |= DIAG_EVENT_END;
+                noteEvent_(DIAG_EVENT_END);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("E");
 #endif
@@ -405,7 +450,7 @@ void ModemReceiver::process()
                 fecModem.clear();
                 frame_complete_ = true;
                 diaglog::markFrame();
-                diag_events_ |= DIAG_EVENT_FRAME;
+                noteEvent_(DIAG_EVENT_FRAME);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("F");
 #endif
@@ -438,7 +483,7 @@ void ModemReceiver::process()
                 fecModem.clear();
                 frame_complete_ = true;
                 diaglog::markFrame();
-                diag_events_ |= DIAG_EVENT_FRAME;
+                noteEvent_(DIAG_EVENT_FRAME);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("F");
 #endif
@@ -457,7 +502,7 @@ void ModemReceiver::process()
                 fecModem.clear();
                 frame_complete_ = true;
                 diaglog::markFrame();
-                diag_events_ |= DIAG_EVENT_FRAME;
+                noteEvent_(DIAG_EVENT_FRAME);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("F");
 #endif
@@ -494,7 +539,7 @@ void ModemReceiver::process()
                 diaglog::setState(static_cast<uint8_t>(state_));
                 diaglog::markPattern2();
                 rx_pos_ = 0;
-                diag_events_ |= DIAG_EVENT_PATTERN2;
+                noteEvent_(DIAG_EVENT_PATTERN2);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
                 logRxEvent("2");
 #endif
@@ -517,7 +562,9 @@ void ModemReceiver::process()
             state_ = META1;
             diaglog::setState(static_cast<uint8_t>(state_));
             remaining_ += b;
+#ifdef MODEM_DIAGNOSTICS
             diag_length_ = remaining_;
+#endif
             diaglog::setLength(remaining_);
 #if defined(JP1_DEBUG_SERIAL) && defined(JP1_DEBUG_RX_EVENTS)
             logRxLength(remaining_);
@@ -635,6 +682,72 @@ bool ModemReceiver::hasFrameComplete()
     return v;
 }
 
+#ifdef MODEM_FAST_RX
+void ModemReceiver::processFastBlock_(unsigned long now_ms)
+{
+    FastDecoder &decoder = g_modem.fast();
+    if (!decoder.ready())
+    {
+        return;
+    }
+
+    const uint8_t *block = decoder.block();
+    if (!FastDecoder::crcValid(block))
+    {
+        decoder.release();
+        return;
+    }
+
+    const uint8_t page = block[0];
+    const uint8_t pages = block[1];
+    const uint16_t session = block[2] | ((uint16_t)block[3] << 8);
+    // Copy the page out and hand the buffer back before the slow EEPROM write,
+    // so the interrupt can already collect the next block.
+    for (uint8_t i = 0; i < FastDecoder::DATA_BYTES; ++i)
+    {
+        rx_buf_[i] = block[FastDecoder::HEADER_BYTES + i];
+    }
+    decoder.release();
+
+    // rx_buf_ is shared with the slow parser, so a slow frame that was in progress is void now.
+    state_ = START1;
+    frame_timeout_at_ms_ = 0;
+    fecModem.clear();
+
+    if (!storage_ready)
+    {
+        storage.enable();
+        storage_ready = true;
+    }
+
+    switch (fast_session_.onBlock(page, pages, session, rx_buf_, storage))
+    {
+    case FastSession<Storage>::STARTED:
+        showTransferFlashPattern();
+        // fall through
+    case FastSession<Storage>::PROGRESS:
+        armFrameTimeout_(now_ms);
+        display.setIndicator(0, 0, 2);
+        // Short hold: if the fast signal stops before the transfer is complete, the slow copy may take over.
+        slow_hold_until_ms_ = now_ms + BLOCK_HOLD_MS;
+        break;
+    case FastSession<Storage>::COMPLETE:
+        frame_complete_ = true;
+        // Show what actually landed on the EEPROM; an empty library falls back to the boot text.
+        if (!showStoredPattern(0))
+        {
+            display.showBootMessage();
+        }
+        // fall through
+    default:
+        // Complete, or a later pass of a transfer that is already complete: skip the slow copy.
+        slow_hold_until_ms_ = now_ms + SLOW_HOLD_MS;
+        break;
+    }
+}
+#endif
+
+#ifdef MODEM_DIAGNOSTICS
 uint8_t ModemReceiver::consumeDiagEvents()
 {
     uint8_t events = diag_events_;
@@ -646,6 +759,7 @@ uint16_t ModemReceiver::getDiagLength() const
 {
     return diag_length_;
 }
+#endif
 
 bool ModemReceiver::isShowingHex() const
 {
@@ -665,6 +779,7 @@ bool ModemReceiver::isShowingRaw() const
 #endif
 }
 
+#ifdef MODEM_DIAGNOSTICS
 void ModemReceiver::getLastBytes(uint8_t *out8)
 {
     // Return bytes in chronological order: oldest at column 0
@@ -684,3 +799,4 @@ void ModemReceiver::getStartBytes(uint8_t *out8, uint8_t &count)
         out8[i] = diag_start8_[i];
     }
 }
+#endif

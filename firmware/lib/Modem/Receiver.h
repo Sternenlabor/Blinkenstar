@@ -5,8 +5,12 @@
 #if !defined(RX_NO_STORAGE)
 #include "Storage.h"
 #endif
+#ifdef MODEM_FAST_RX
+#include "FastSession.h"
+#endif
 
-// Parses legacy and alternate framed modem bytes into the same animation payload format used by Storage/display.
+// Parses legacy and alternate framed modem bytes into the same animation payload format used by Storage/display,
+// and stores the pages of fast transfers (see FastSession.h).
 class ModemReceiver
 {
 public:
@@ -40,6 +44,7 @@ public:
      */
     bool hasFrameComplete();
 
+#ifdef MODEM_DIAGNOSTICS
     /**
      * Copy the most recent decoded bytes into an eight-byte buffer.
      *
@@ -68,6 +73,7 @@ public:
      * @returns Payload length in bytes.
      */
     uint16_t getDiagLength() const;
+#endif
 
     /**
      * Report whether diagnostics are currently showing a hex preview.
@@ -94,6 +100,14 @@ public:
 
 private:
     static constexpr unsigned long FRAME_TIMEOUT_MS = 4000UL;
+#ifdef MODEM_FAST_RX
+    // Time after a finished fast transfer during which the slow protocol is ignored; every byte of the
+    // slow copy that the editor sends afterwards restarts it (see process()).
+    static constexpr unsigned long SLOW_HOLD_MS = 3000UL;
+    // The same while a fast transfer is running. Blocks arrive every 0.1 s, so the hold ends soon after
+    // the fast signal stops and an incomplete transfer can be finished by the slow copy.
+    static constexpr unsigned long BLOCK_HOLD_MS = 400UL;
+#endif
 
     enum TransmissionControl : uint8_t {
         BYTE_END = 0x84,
@@ -133,6 +147,33 @@ private:
      */
     void handleTimeout_();
 
+    /**
+     * Remember a framing event for the bring-up log; a no-op in builds without modem diagnostics.
+     *
+     * @param event One of the `DiagEvent` flags.
+     */
+    inline void noteEvent_(uint8_t event)
+    {
+#ifdef MODEM_DIAGNOSTICS
+        diag_events_ |= event;
+#else
+        (void)event;
+#endif
+    }
+
+#ifdef MODEM_FAST_RX
+    /**
+     * Take a finished block of the fast protocol from the modem and store its page.
+     *
+     * @param now_ms Current `millis()` value.
+     */
+    void processFastBlock_(unsigned long now_ms);
+
+    FastSession<Storage> fast_session_;
+    // Non-zero while the slow protocol is ignored because a fast transfer is running or just delivered the same data.
+    unsigned long slow_hold_until_ms_ = 0;
+#endif
+
     RxExpect state_ = START1;
     uint8_t rx_buf_[32];
     uint8_t rx_pos_ = 0;
@@ -141,6 +182,7 @@ private:
     // Keep diagnostics intentionally small; the ATtiny88 only has 512 bytes of SRAM.
     bool frame_complete_ = false;
     bool frame_payload_complete_ = false;
+#ifdef MODEM_DIAGNOSTICS
     uint8_t diag_last8_[8] = {0};
     uint8_t diag_idx_ = 0;
     uint8_t diag_start8_[8] = {0};
@@ -148,6 +190,7 @@ private:
     bool diag_start_capture_ = false;
     uint8_t diag_events_ = 0;
     uint16_t diag_length_ = 0;
+#endif
 
 #ifdef RX_BUFFERED_STORE
     // Buffered store: collect 32B pages in RAM, flush to EEPROM at END

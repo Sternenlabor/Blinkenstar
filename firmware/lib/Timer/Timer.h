@@ -3,6 +3,11 @@
 
 #include <Arduino.h> // Provides F_CPU and AVR register definitions
 
+/*
+ * Periodic Timer1 tick. The class only programs the timer; whoever starts it defines
+ * ISR(TIMER1_COMPA_vect) itself. A callback pointer would force that interrupt to save every
+ * call-clobbered register on each tick, which costs flash and, worse, time the audio sampler needs.
+ */
 class Timer
 {
 public:
@@ -14,14 +19,8 @@ public:
     void initialize(unsigned int period_us);
 
     /**
-     * Attach a callback function to be called on each Timer1 tick (compare match interrupt).
-     * The function must have no parameters and return void.
-     */
-    void attachInterrupt(void (*isr)());
-
-    /**
      * Start Timer1 with the configured period, enabling the compare match interrupt
-     * to begin periodic callbacks.
+     * (TIMER1_COMPA_vect), which the caller has to provide.
      */
     void start();
 
@@ -29,12 +28,6 @@ public:
      * Stop Timer1 by disabling its interrupt and stopping the timer clock.
      */
     void stop();
-
-    /**
-     * User-defined ISR callback function pointer (called from TIMER1 COMPA ISR).
-     * This is publicly accessible (like TimerOne's isrCallback) so the ISR can call it.
-     */
-    static void (*callback)();
 
 private:
     // Prescaler bit settings for Timer1 (determined in initialize())

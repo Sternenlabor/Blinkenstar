@@ -9,14 +9,6 @@ static Timer timer;
 Display display; // Global display instance
 static constexpr uint8_t kBootMessageLength = sizeof(emptyPattern) - 4;
 
-/**
- * Forward timer interrupts into the display multiplex routine.
- */
-static void onTimerTick()
-{
-    display.multiplex();
-}
-
 void Display::startAnimation_(const animation_t *anim, bool storage_backed)
 {
     current_anim_copy = *anim;
@@ -141,7 +133,6 @@ void Display::enable()
     // Match the upstream multiplex cadence: one column every 256 us,
     // which yields a full 8-column refresh every 2048 us.
     timer.initialize(256);
-    timer.attachInterrupt(onTimerTick);
     timer.start();
 
     // --- Initialize turn-on animation pattern (skip in diagnostics or when disabled) ---
@@ -188,6 +179,17 @@ void Display::multiplex()
             need_update = 1;
         }
     }
+}
+
+/**
+ * Timer1 compare-match interrupt: drive the next display column.
+ *
+ * Defined next to multiplex() so the compiler can inline it. The interrupt runs 3900 times a
+ * second and delays the audio sampling interrupt for as long as it takes, so it has to be short.
+ */
+ISR(TIMER1_COMPA_vect)
+{
+    display.multiplex();
 }
 
 void Display::disable()

@@ -35,17 +35,34 @@ void Modem::startConversion_()
     ADCSRA |= _BV(ADSC);
 }
 
-void Modem::processActivity_(uint16_t activity)
+inline void Modem::processSample_(uint16_t sample)
 {
+    // Activity is the accumulated absolute delta across a small sample window rather than raw ADC level.
+    uint16_t delta = (sample > sample_prev_) ? (sample - sample_prev_) : (sample_prev_ - sample);
+    sample_prev_ = sample;
+    sample_accu_ += delta;
+    if (++sample_cnt_ < NUMBER_OF_SAMPLES)
+        return;
+
+    uint16_t activity = sample_accu_;
+    sample_cnt_ = 0;
+    sample_accu_ = 0;
+    processActivity_(activity);
+}
+
+inline void Modem::processActivity_(uint16_t activity)
+{
+#ifdef MODEM_DIAGNOSTICS
     last_activity_ = activity;
     if (activity > activity_peak_)
     {
         activity_peak_ = activity;
     }
 
-    // Keep the adaptive envelope tracker alive for diagnostics, but use the
-    // original threshold demodulator for actual bit classification.
+    // The adaptive envelope tracker only feeds the bring-up logs; bits are
+    // classified by the original threshold demodulator below.
     slicer_.update(activity);
+#endif
 
     if (bitlen_ < 100)
         bitlen_++;
@@ -62,10 +79,12 @@ void Modem::processActivity_(uint16_t activity)
     freq_ = (activity >= ACTIVITY_THRESHOLD) ? FREQ_HIGH : FREQ_LOW;
     if (freq_ != prev_freq_)
     {
+#ifdef MODEM_DIAGNOSTICS
         if (transition_count_ != 0xFF)
         {
             transition_count_++;
         }
+#endif
         if (prev_freq_ != FREQ_NONE)
         {
             // Each frequency transition closes one symbol; short spans map to 0, long spans map to 1.
@@ -73,11 +92,13 @@ void Modem::processActivity_(uint16_t activity)
             if (!(++bitcount_ % 8))
             {
                 put_(byte_);
+#ifdef MODEM_DIAGNOSTICS
                 // Update recent raw bytes (pre-FEC)
                 recent_[recent_idx_] = byte_;
                 recent_idx_ = (recent_idx_ + 1) & 0x07;
                 if (recent_count_ < 8)
                     recent_count_++;
+#endif
             }
         }
         prev_freq_ = freq_;
@@ -92,9 +113,14 @@ void Modem::begin()
     DDRA |= _BV(PA3);
     PORTA |= _BV(PA3);
 #endif
+#ifdef MODEM_DIAGNOSTICS
     slicer_.reset();
     activity_peak_ = 0;
     transition_count_ = 0;
+#endif
+#ifdef MODEM_FAST_RX
+    fast_.reset();
+#endif
 
     // Configure ADC: AVcc reference, selectable input channel
     ADMUX = _BV(REFS0) | (MODEM_ADC_CHANNEL & 0x0F);
@@ -169,21 +195,15 @@ void Modem::clear()
 
 void Modem::onAdcIsr()
 {
-    // Activity is the accumulated absolute delta across a small sample window rather than raw ADC level.
     uint16_t sample = ADC;
 #ifdef MODEM_SINGLE_SHOT_ADC
     startConversion_();
 #endif
-    uint16_t delta = (sample > sample_prev_) ? (sample - sample_prev_) : (sample_prev_ - sample);
-    sample_prev_ = sample;
-    sample_accu_ += delta;
-    if (++sample_cnt_ < NUMBER_OF_SAMPLES)
-        return;
-
-    uint16_t activity = sample_accu_;
-    sample_cnt_ = 0;
-    sample_accu_ = 0;
-    processActivity_(activity);
+#ifdef MODEM_FAST_RX
+    // The fast decoder only times level changes, eight bits of resolution are plenty for that.
+    fast_.onSample((uint8_t)(sample >> 2));
+#endif
+    processSample_(sample);
 }
 
 /**
@@ -233,6 +253,7 @@ void Modem::poll(uint8_t budget)
     }
 }
 
+#ifdef MODEM_DIAGNOSTICS
 uint8_t Modem::getRecentRaw(uint8_t *out, uint8_t max_n) const
 {
     uint8_t n = recent_count_ < max_n ? recent_count_ : max_n;
@@ -243,3 +264,4 @@ uint8_t Modem::getRecentRaw(uint8_t *out, uint8_t max_n) const
     }
     return n;
 }
+#endif

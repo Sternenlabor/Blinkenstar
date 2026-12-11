@@ -3,7 +3,6 @@
 #include <avr/interrupt.h>
 
 // Define static members
-void (*Timer::callback)() = nullptr;
 uint8_t Timer::clockSelectBits = 0;
 
 void Timer::initialize(unsigned int period_us)
@@ -68,15 +67,6 @@ void Timer::initialize(unsigned int period_us)
     }
 }
 
-void Timer::attachInterrupt(void (*isr)())
-{
-    // Atomically update the callback pointer
-    uint8_t oldSREG = SREG;
-    cli();
-    Timer::callback = isr;
-    SREG = oldSREG;
-}
-
 void Timer::start()
 {
     // Reset timer count for a full period on start
@@ -95,15 +85,4 @@ void Timer::stop()
     TIMSK1 &= ~(1 << OCIE1A);
     // Stop the timer by clearing clock select bits (no clock source)
     TCCR1B &= ~((1 << CS12) | (1 << CS11) | (1 << CS10));
-}
-
-/**
- * Dispatch the Timer1 compare-match interrupt to the registered callback.
- */
-ISR(TIMER1_COMPA_vect)
-{
-    if (Timer::callback)
-    {
-        Timer::callback(); // call the attached user function
-    }
 }
