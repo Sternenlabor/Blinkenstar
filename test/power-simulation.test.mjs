@@ -192,7 +192,7 @@ test('pictures of a single refresh are left out of a comparison', () => {
 test('the version number is read from the built-in text and can be replaced', () => {
     const reference = loadFirmware(referenceHex)
 
-    assert.equal(readVersion(releaseFlash).version, '1.2')
+    assert.equal(readVersion(releaseFlash).version, '1.3')
     assert.equal(readVersion(reference).version, '1.1')
     assert.equal(
         String.fromCharCode(...reference.subarray(readVersion(reference).offset - 1, readVersion(reference).offset + 17)),
@@ -200,7 +200,7 @@ test('the version number is read from the built-in text and can be replaced', ()
     )
 
     // One byte of the text changes, nothing else.
-    assert.equal(readVersion(referenceFlash).version, '1.2')
+    assert.equal(readVersion(referenceFlash).version, '1.3')
     assert.equal(referenceFlash.length, reference.length)
     assert.equal(referenceFlash.filter((byte, index) => byte !== reference[index]).length, 1)
     assert.equal(readVersion(loadFirmware(referenceHex)).version, '1.1')
@@ -369,10 +369,10 @@ test('simulation runs scenarios against a second image and reports both', () => 
 
     assert.equal(ok, true, lines.join('\n'))
     // The image to compare against gets the version number of the image under test, and the report says so.
-    assert.deepEqual(versions, { firmware: '1.2', against: '1.1', aligned: true })
+    assert.deepEqual(versions, { firmware: '1.3', against: '1.1', aligned: true })
     assert.match(
         lines.slice(0, 2).join(' '),
-        /^firmware_v1\.1_en\.hex runs with the version number in its built-in text changed from 1\.1 to 1\.2, so that both images scroll the same text/
+        /^firmware_v1\.1_en\.hex runs with the version number in its built-in text changed from 1\.1 to 1\.3, so that both images scroll the same text/
     )
     assert.equal(runs.length, 1)
     assert.equal(runs[0].scenario, 'playback')
@@ -383,7 +383,7 @@ test('simulation runs scenarios against a second image and reports both', () => 
 
     const alone = runPowerSimulation({ firmwareHex: releaseHex, scenarios: ['playback'], options: { seconds: 0.5 } })
     assert.equal(alone.ok, true)
-    assert.deepEqual(alone.versions, { firmware: '1.2', against: null, aligned: false })
+    assert.deepEqual(alone.versions, { firmware: '1.3', against: null, aligned: false })
     assert.equal(alone.lines[0], 'playback: firmware_en.hex')
     assert.equal(alone.runs[0].reference, null)
     assert.equal(alone.runs[0].comparison, null)

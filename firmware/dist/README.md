@@ -19,10 +19,10 @@ They do not build firmware or copy artifacts into `firmware/dist/`.
 
 | File | Content |
 | --- | --- |
-| `release/firmware_en.hex`, `release/firmware_en.elf` | `release` firmware 1.2 with English built-in texts |
-| `release/firmware_de.hex`, `release/firmware_de.elf` | `release` firmware 1.2 with German built-in texts (`LANG_DE`) |
+| `release/firmware_en.hex`, `release/firmware_en.elf` | `release` firmware 1.3 with English built-in texts |
+| `release/firmware_de.hex`, `release/firmware_de.elf` | `release` firmware 1.3 with German built-in texts (`LANG_DE`) |
 
-Since version 1.1 the firmware receives the fast transfer and the original one; version 1.2 draws less supply current, see [Power Consumption](../../docs/power.md). How to refresh these files after a firmware change is described in the [Firmware Guide](../../docs/firmware.md#refreshing-the-dist-artifacts).
+Since version 1.1 the firmware receives the fast transfer and the original one; version 1.2 draws less supply current, see [Power Consumption](../../docs/power.md); version 1.3 shows special characters in texts, see [Character Set](../../docs/character-set.md). How to refresh these files after a firmware change is described in the [Firmware Guide](../../docs/firmware.md#refreshing-the-dist-artifacts).
 
 Example:
 
