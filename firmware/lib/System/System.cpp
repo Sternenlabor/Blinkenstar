@@ -32,6 +32,29 @@ static inline bool button1_is_low() { return (PINC & _BV(PC3)) == 0; }
  */
 static inline bool button2_is_low() { return (PINC & _BV(PC7)) == 0; }
 
+#ifdef SYSTEM_IDLE_SLEEP
+/**
+ * Return whether at least one button is currently pressed.
+ *
+ * One port read for both pins: the sleeping main loop asks this after every interrupt.
+ *
+ * @returns `true` when PC3 or PC7 reads low.
+ */
+static inline bool any_button_is_low()
+{
+    const uint8_t buttons = _BV(PC3) | _BV(PC7);
+
+    return (PINC & buttons) != buttons;
+}
+
+// Sleep control for the main loop: idle mode with the sleep enable bit left set,
+// so that idle_() only needs the SLEEP instruction.
+static constexpr uint8_t kMainLoopSleepControl = _BV(SE);
+#else
+// The busy main loop never sleeps.
+static constexpr uint8_t kMainLoopSleepControl = 0;
+#endif
+
 #if defined(ENABLE_MODEM) && !defined(RX_NO_STORAGE)
 /**
  * Restart the empty-storage boot text when no stored payload can be selected.
@@ -249,6 +272,30 @@ static void printToneSummary()
 }
 #endif
 
+/**
+ * Switch off what the board never uses, so it does not draw supply current for nothing.
+ */
+static inline void disableUnusedHardware()
+{
+    // Nothing on the board is connected to PA1, PA2 and PC0..PC2 (pad TRIG1 and the headers JP1 and JP2).
+    // A floating input draws current through its input stage; the pull-ups give these pins a level.
+    PORTA |= _BV(PA1) | _BV(PA2);
+    PORTC |= _BV(PC0) | _BV(PC1) | _BV(PC2);
+
+    // The analog comparator is enabled after reset and draws current although nothing reads it.
+    ACSR = _BV(ACD);
+
+    // The Arduino core switches the ADC on. Only the receiver and the supply check use it,
+    // and both switch it on themselves for as long as they need it.
+    ADCSRA = 0;
+
+#ifndef __PLATFORMIO_BUILD_DEBUG__
+    // Stop the clock of the SPI module, which nothing uses. The debug builds leave it running:
+    // debugWIRE must not lose it.
+    PRR = _BV(PRSPI);
+#endif
+}
+
 void System::initialize()
 {
     const uint8_t reset_cause = MCUSR;
@@ -260,6 +307,9 @@ void System::initialize()
     // Configure button pins with internal pull-ups on Port C (PC3, PC7)
     DDRC &= ~( _BV(PC3) | _BV(PC7) );   // inputs
     PORTC |= _BV(PC3) | _BV(PC7);       // enable pull-ups
+
+    disableUnusedHardware();
+    SMCR = kMainLoopSleepControl;
 
     debuglog::begin();
     debuglog::println("BOOT");
@@ -612,7 +662,70 @@ void System::loop()
         handleAnimationRepeat();
     }
 #endif
+
+#ifdef SYSTEM_IDLE_SLEEP
+    idle_();
+#endif
 }
+
+#ifdef SYSTEM_IDLE_SLEEP
+/**
+ * Sleep in idle mode until an interrupt has left work for the main loop.
+ *
+ * Idle mode stops the CPU clock only. The timers, the ADC and their interrupts carry on, so the display
+ * does not notice. The ADC interrupt alone wakes the CPU 19231 times a second, and nearly all of those
+ * wake-ups leave nothing for the main loop to do. It goes straight back to sleep unless
+ * - the display has finished a full refresh: that is the moment the animation may have to move on, and
+ *   the pace (2048 us) at which millis() and with it every timeout advances,
+ * - the receiver is busy: a signal is on the audio input or a transfer is in progress. The loop then
+ *   runs without pauses, so a transfer is received exactly as it was before the CPU slept, or
+ * - a button is down.
+ * While a button is involved, or the receiver is about to be started, the loop does not sleep at all:
+ * the button timing is counted in passes of the busy loop and must not stretch.
+ */
+void System::idle_()
+{
+#ifdef ENABLE_MODEM
+#ifndef RX_NO_STORAGE
+    // A press that still has to be acted on, and the lock after a browse step, count as "button involved".
+    if (button_mask_ != BUTTON_NONE)
+    {
+        return;
+    }
+#endif
+    // Read once: only the main loop switches the receiver, never an interrupt.
+    const bool receiver_running = modem_enabled;
+#ifdef RX_ALWAYS_ON
+    // The next pass switches the receiver on, after boot or after a finished transfer.
+    if (!receiver_running)
+    {
+        return;
+    }
+#endif
+#endif
+
+    for (;;)
+    {
+        // Look with interrupts off, so that no reason to stay awake can arrive between the look and SLEEP.
+        cli();
+        if (display.takeRefreshTick() || any_button_is_low())
+        {
+            break;
+        }
+#ifdef ENABLE_MODEM
+        if (receiver_running && modemReceiver.isBusy())
+        {
+            break;
+        }
+#endif
+        // SEI only takes effect after the instruction that follows it, so an interrupt that is already
+        // waiting wakes the CPU again at once instead of being slept through.
+        sei();
+        sleep_cpu();
+    }
+    sei();
+}
+#endif
 
 #ifdef ENABLE_LOW_BATTERY_LOCKOUT
 /**
@@ -820,24 +933,30 @@ void System::shutdown()
     // Turn off display
     display.disable();
 
-    // Disable ADC to save power via Arduino API
-    power_adc_disable();
+#ifdef ENABLE_MODEM
+    /*
+     * Stop the receiver. It cannot hear anything while the CPU is in power-down, but left running it keeps
+     * the bias divider of the audio input (15 kOhm across the battery) and the ADC powered: together about
+     * 0.4 mA, which empties a coin cell within weeks although the board looks switched off.
+     */
+    modemReceiver.end();
+#endif
 
     // Enable pin-change interrupts on button pins for wakeup
     // Map: PC3 (A3) -> PCINT11 -> PCMSK1 bit 3, PC7 (A7) -> PCINT15 -> PCMSK1 bit 7
     PCMSK1 |= _BV(3) | _BV(7);
     PCICR |= _BV(PCIE1);
 
+    // Power-down stops the oscillator. Only a pin change on a button gets the CPU out of it.
+    SMCR = _BV(SM1) | _BV(SE);
+
     bool wake_requested = false;
     while (!wake_requested)
     {
         // Any enabled pin change can wake the MCU, but only the stable two-button
         // chord should leave shutdown and restore the display.
-        set_sleep_mode(SLEEP_MODE_PWR_DOWN);
-        sleep_enable();
         interrupts();
         sleep_cpu();
-        sleep_disable();
 
         if (button1_is_low() && button2_is_low())
         {
@@ -845,6 +964,9 @@ void System::shutdown()
             wake_requested = button1_is_low() && button2_is_low();
         }
     }
+
+    // Back to the sleep mode of the main loop.
+    SMCR = kMainLoopSleepControl;
 
     // After wakeup, disable pin-change interrupts
     PCMSK1 &= ~( _BV(3) | _BV(7) );
@@ -867,9 +989,8 @@ void System::shutdown()
         delay(1);
     }
 
-    // Re-enable ADC
-    power_adc_enable();
 #ifdef ENABLE_MODEM
+    // Restart the receiver that was stopped for the power-down.
     if (modem_enabled)
     {
         modemReceiver.begin();
@@ -881,8 +1002,7 @@ void System::shutdown()
 
 /**
  * Wake the MCU from button-triggered pin-change interrupts.
+ *
+ * The interrupt only has to end the power-down; the vector returns at once.
  */
-ISR(PCINT1_vect)
-{
-    // No action needed; wake-up is automatic
-}
+EMPTY_INTERRUPT(PCINT1_vect);

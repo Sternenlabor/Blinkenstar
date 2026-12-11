@@ -17,6 +17,17 @@
 #ifndef BUTTON_BROWSE_COOLDOWN_MS
 #define BUTTON_BROWSE_COOLDOWN_MS 75UL
 #endif
+
+/*
+ * Between two passes of the main loop the CPU sleeps in idle mode (see System::idle_()). Three kinds of
+ * builds keep the busy loop instead:
+ * - RX_POLLING fetches the ADC samples from the main loop and would lose them while asleep,
+ * - JP1_DEBUG_HEADLESS_RX runs without the display refresh that paces the sleeping loop,
+ * - ENABLE_LOW_BATTERY_LOCKOUT times its supply checks in passes of the busy loop.
+ */
+#if !defined(RX_POLLING) && !defined(JP1_DEBUG_HEADLESS_RX) && !defined(ENABLE_LOW_BATTERY_LOCKOUT)
+#define SYSTEM_IDLE_SLEEP 1
+#endif
 #ifdef ENABLE_LOW_BATTERY_LOCKOUT
 #ifndef LOW_BATTERY_SLEEP_MV
 #define LOW_BATTERY_SLEEP_MV 3200UL
@@ -109,6 +120,13 @@ private:
     uint32_t diag_boot_end_ms = 0;
     uint8_t diag_reset_cause = 0;
 #endif
+#endif
+
+#ifdef SYSTEM_IDLE_SLEEP
+    /**
+     * Sleep in idle mode until an interrupt has left work for the main loop.
+     */
+    void idle_();
 #endif
 
 #ifdef ENABLE_LOW_BATTERY_LOCKOUT

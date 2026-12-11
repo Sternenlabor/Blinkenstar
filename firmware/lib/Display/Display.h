@@ -1,13 +1,14 @@
 #include <Arduino.h>
 #include <stdint.h>
 
-// Firmware version shown in the boot text ("v1.1 - Blinkenstar ..."), one digit each.
+// Firmware version shown in the boot text ("v1.2 - Blinkenstar ..."), one digit each.
 // 1.1 is the first version that understands the fast transfer protocol next to the original one.
+// 1.2 draws less current: the CPU sleeps between its tasks and a switched-off board really is off.
 #ifndef FW_REV_MAJOR
 #define FW_REV_MAJOR 1
 #endif
 #ifndef FW_REV_MINOR
-#define FW_REV_MINOR 1
+#define FW_REV_MINOR 2
 #endif
 
 // --- Animation definitions ---
@@ -119,6 +120,22 @@ public:
     void clearIndicator();
 
     /**
+     * Return and clear the mark the multiplex interrupt leaves after every full refresh of the matrix.
+     * Call with interrupts disabled; the main loop uses it to decide whether it may go back to sleep.
+     *
+     * @returns `true` once per full refresh, that is every 2048 us while the display is enabled.
+     */
+    inline bool takeRefreshTick()
+    {
+        if (!refresh_tick_)
+        {
+            return false;
+        }
+        refresh_tick_ = false;
+        return true;
+    }
+
+    /**
      * Return and clear a pending autoskip request raised by finite-repeat playback.
      *
      * @returns `true` once after an animation reaches its repeat limit.
@@ -200,6 +217,8 @@ private:
     bool current_anim_progmem;
     bool current_anim_storage_backed;
     bool repeat_advance_requested_;
+    // Set by the multiplex interrupt after every full refresh, taken by the main loop.
+    volatile bool refresh_tick_;
 
     // Indicator overlay state
     bool indicator_active;

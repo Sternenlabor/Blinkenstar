@@ -161,6 +161,8 @@ void Display::multiplex()
     if (++active_col == 8)
     {
         active_col = 0;
+        // One full refresh (2048 us) is the pace of the main loop, see System::idle_().
+        refresh_tick_ = true;
         // Decrement indicator lifetime once per full refresh
         if (indicator_active)
         {
@@ -418,7 +420,11 @@ void Display::update()
             if (char_pos > glyph_len)
             {
                 char_pos = 0;
-                str_pos = (str_pos + 1) % kBootMessageLength;
+                // Wrap by comparison: a modulo would pull the division routine into the image for this one line.
+                if (++str_pos >= kBootMessageLength)
+                {
+                    str_pos = 0;
+                }
             }
 
             if (char_pos == 0)

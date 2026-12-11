@@ -675,6 +675,20 @@ void ModemReceiver::process()
     }
 }
 
+bool ModemReceiver::isBusy()
+{
+#ifdef MODEM_FAST_RX
+    // A finished block blocks the decoder until process() has taken it. This is the only way a fast
+    // signal too weak for the slow demodulator keeps the CPU awake before its first block is accepted.
+    if (g_modem.fast().ready())
+    {
+        return true;
+    }
+#endif
+    // The deadline is armed while a slow frame or a fast transfer is in progress.
+    return g_modem.signalPresent() || frame_timeout_at_ms_ != 0;
+}
+
 bool ModemReceiver::hasFrameComplete()
 {
     bool v = frame_complete_;

@@ -185,11 +185,12 @@ test('display defines the multiplex timer interrupt itself', () => {
 })
 
 /**
- * Firmware with the fast protocol identifies itself as version 1.1 in the boot text.
+ * The firmware identifies itself in the boot text. 1.1 brought the fast protocol, 1.2 the lower current draw;
+ * the receiver is the same in both.
  */
-test('firmware version is 1.1', () => {
+test('firmware version is 1.2', () => {
     const display = readFirmware('Display', 'Display.h')
 
     assert.match(display, /#define FW_REV_MAJOR 1\s/)
-    assert.match(display, /#define FW_REV_MINOR 1\s/)
+    assert.match(display, /#define FW_REV_MINOR 2\s/)
 })

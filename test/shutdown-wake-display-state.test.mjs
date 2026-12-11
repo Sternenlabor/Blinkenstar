@@ -66,20 +66,46 @@ test('shutdown wake path requires both buttons before restoring the display', ()
 })
 
 /**
- * Verify that soft wake restarts the always-on receiver after ADC power-down.
+ * Verify that the board selects power-down for the time it is switched off and returns to the main loop's mode.
  */
-test('shutdown wake path restarts the modem after ADC power is restored', () => {
+test('shutdown sleeps in power-down and restores the sleep mode of the main loop', () => {
     const systemSource = fs.readFileSync(systemPath, 'utf8')
     const shutdownSource = systemSource.slice(systemSource.indexOf('void System::shutdown()'), systemSource.indexOf('/**\n * Wake the MCU'))
 
-    const adcEnableIndex = shutdownSource.indexOf('power_adc_enable();')
-    const restartIndex = shutdownSource.indexOf('modemReceiver.begin();', adcEnableIndex)
+    const powerDownIndex = shutdownSource.indexOf('SMCR = _BV(SM1) | _BV(SE);')
+    const wakeLoopIndex = shutdownSource.indexOf('while (!wake_requested)')
+    const restoreIndex = shutdownSource.indexOf('SMCR = kMainLoopSleepControl;')
+    const enableIndex = shutdownSource.indexOf('display.enable();')
+
+    assert.notEqual(powerDownIndex, -1, 'expected shutdown() to select power-down')
+    assert.notEqual(restoreIndex, -1, 'expected the wake path to restore the sleep mode of the main loop')
+    assert.ok(powerDownIndex < wakeLoopIndex, 'expected power-down to be selected before the sleep loop')
+    assert.ok(wakeLoopIndex < restoreIndex, 'expected the sleep mode to be restored after the sleep loop')
+    assert.ok(restoreIndex < enableIndex, 'expected the main-loop sleep mode before the display runs again')
+    // The interrupt is only there to wake the CPU; an empty vector keeps it to a single RETI.
+    assert.match(systemSource, /EMPTY_INTERRUPT\(PCINT1_vect\);/)
+})
+
+/**
+ * Verify that the receiver, with its input bias and the ADC, is off while the board is switched off.
+ */
+test('shutdown stops the receiver before power-down and restarts it after wake', () => {
+    const systemSource = fs.readFileSync(systemPath, 'utf8')
+    const shutdownSource = systemSource.slice(systemSource.indexOf('void System::shutdown()'), systemSource.indexOf('/**\n * Wake the MCU'))
+
+    const displayOffIndex = shutdownSource.indexOf('display.disable();')
+    const receiverEndIndex = shutdownSource.indexOf('modemReceiver.end();')
+    const wakeLoopIndex = shutdownSource.indexOf('while (!wake_requested)')
+    const restartIndex = shutdownSource.indexOf('modemReceiver.begin();')
     const wakeLogIndex = shutdownSource.indexOf('debuglog::println("WAKE");')
 
-    assert.notEqual(adcEnableIndex, -1, 'expected shutdown wake path to restore ADC power')
-    assert.notEqual(restartIndex, -1, 'expected the modem to restart after ADC power is restored')
-    assert.match(shutdownSource, /power_adc_enable\(\);\s*#ifdef ENABLE_MODEM\s*if \(modem_enabled\)\s*\{\s*modemReceiver\.begin\(\);\s*\}\s*#endif\s*debuglog::println\("WAKE"\);/s)
-    assert.ok(adcEnableIndex < restartIndex, 'expected modem restart after ADC power is restored')
+    assert.notEqual(receiverEndIndex, -1, 'expected shutdown() to stop the receiver')
+    assert.ok(displayOffIndex < receiverEndIndex, 'expected the receiver to stop once the display is off')
+    assert.ok(receiverEndIndex < wakeLoopIndex, 'expected the receiver to be stopped before the CPU sleeps')
+    // Gating the ADC clock while the ADC stays enabled keeps its analog part powered.
+    assert.doesNotMatch(shutdownSource, /power_adc_disable\(\)|power_adc_enable\(\)/)
+    assert.match(shutdownSource, /#ifdef ENABLE_MODEM\s*(?:\/\/[^\n]*\s*)?if \(modem_enabled\)\s*\{\s*modemReceiver\.begin\(\);\s*\}\s*#endif\s*debuglog::println\("WAKE"\);/s)
+    assert.ok(wakeLoopIndex < restartIndex, 'expected the receiver to restart after the wake chord')
     assert.ok(restartIndex < wakeLogIndex, 'expected wake logging after the modem is ready again')
 })
 

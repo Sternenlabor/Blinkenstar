@@ -38,6 +38,15 @@ public:
     void process();
 
     /**
+     * Report whether the receiver needs the main loop to run without pauses, as it did before the CPU
+     * learned to sleep: a signal is on the audio input, a transfer is in progress or a block of the
+     * fast protocol is waiting. The main loop asks before it lets the CPU sleep, with interrupts disabled.
+     *
+     * @returns `true` while the CPU has to stay awake for the receiver.
+     */
+    bool isBusy();
+
+    /**
      * Report whether a complete frame has been received since the last query.
      *
      * @returns `true` once after a frame completes.

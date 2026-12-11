@@ -153,6 +153,15 @@ public:
     uint8_t getRecentRaw(uint8_t *out, uint8_t max_n) const;
 #endif
 
+    /**
+     * Report whether the audio input carries a signal, as the slow demodulator sees it: from the first
+     * window of eight samples with a tone until the input has been quiet for 25 windows (10 ms). Display
+     * noise stays far below the activity threshold, so a board that only shows its animation reads as quiet.
+     *
+     * @returns `true` while a tone is on the input or was a moment ago.
+     */
+    bool signalPresent() const { return prev_freq_ != FREQ_NONE; }
+
 private:
     // Ring buffer of the slow protocol (size must be a power of 2). The main loop empties it every pass
     // and a byte takes at least 12 ms to arrive, so 16 bytes cover a stall of 190 ms.
