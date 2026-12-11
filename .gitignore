@@ -47,3 +47,6 @@ hardware/Blinkenstar/~Blinkenstar.kicad_sch.lck
 hardware/Blinkenstar/Blinkenstar-backups/
 
 hardware/Blinkenstar/.history/
+
+# Files written by the bench tools (signals, captures, camera frames)
+bench-out/

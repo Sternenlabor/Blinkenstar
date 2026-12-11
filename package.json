@@ -6,6 +6,11 @@
         "test": "node --test",
         "tone:test": "node scripts/play-sine.mjs",
         "transfer:test": "node scripts/play-transfer-once.mjs",
+        "transfer:verify": "node scripts/verify-transfer.mjs",
+        "transfer:simulate": "node scripts/simulate-transfer.mjs",
+        "library:read": "node scripts/read-library.mjs",
+        "adc:capture": "node scripts/capture-adc.mjs",
+        "matrix:shots": "node scripts/matrix-shots.mjs",
         "flash:auto": "node scripts/auto-flash.mjs"
     },
     "dependencies": {
