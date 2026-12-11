@@ -30,14 +30,16 @@ const fakeImmutable = {
 }
 
 /**
- * Encode an animation the way the editor stores it: two header bytes, two metadata bytes, payload.
+ * Encode an animation the way the editor stores it: two header bytes, two metadata bytes, payload. The
+ * stand-in marks the spelling for older firmware by writing texts in lower case.
  *
  * @param {object} animation Animation in the shape of the editor's store.
+ * @param {boolean} [compatible=false] True for the spelling older firmware receives.
  * @returns {number[]} Stored bytes.
  */
-function encodeAnimation(animation) {
-    const payload =
-        animation.type === 'text' ? [...animation.text].map((character) => character.charCodeAt(0)) : [...animation.animation.data]
+function encodeAnimation(animation, compatible = false) {
+    const text = compatible ? String(animation.text).toLowerCase() : animation.text
+    const payload = animation.type === 'text' ? [...text].map((character) => character.charCodeAt(0)) : [...animation.animation.data]
     return [((animation.type === 'text' ? 1 : 2) << 4) | (payload.length >> 8), payload.length & 0xff, 0, 0, ...payload]
 }
 
@@ -132,8 +134,11 @@ test('editor transfer exposes the complete signal and its parts', () => {
     assert.ok(compatible.samples.length === 200 && compatible.samples.every((sample) => sample === 2))
     assert.equal(compatible.fastSeconds, 0)
 
-    // Both parts of the editor's signal carry the same library, in sort order.
-    assert.deepEqual(auto.fastEntries, auto.compatibleEntries)
+    // Both parts of the editor's signal carry the same library, in sort order, each in its own spelling.
+    assert.equal(auto.fastEntries.length, auto.compatibleEntries.length)
+    assert.equal(String.fromCharCode(...auto.fastEntries[0].subarray(4, 5)), 'T')
+    assert.equal(String.fromCharCode(...auto.compatibleEntries[0].subarray(4, 5)), 't')
+    assert.deepEqual(auto.fastEntries[1], auto.compatibleEntries[1])
     assert.deepEqual(
         auto.fastEntries.map((entry) => Math.ceil(entry.length / PAGE_BYTES)),
         [2, 1, 3]

@@ -9,7 +9,17 @@
 /*
  * Note: Static patterns must not be longer than 128 bytes (headers excluded).
  * See MessageSpecification.md for the meaning of their headers.
+ *
+ * Text bytes are positions in the font (lib/Display/font.json). 32 to 126 are ASCII, so plain
+ * character literals work for those.
+ *
+ * The boot text and the error text start with three spaces. Up to firmware 1.2 the second one was
+ * the byte 1 or 2, which the font of that time drew as a space. Since firmware 1.3 these bytes are
+ * the smileys, so the texts spell the space out and look as they always did.
  */
+
+// Code of the capital U with diaeresis in the font, for the German texts.
+#define FONT_CODE_UE 6
 
 // shutdownPattern: FRAMES type, 8 columns per frame
 // Speed = 26 (250 - (0x0E << 4)), No delay
@@ -57,7 +67,7 @@ const uint8_t PROGMEM flashingPattern[] = {
 const uint8_t PROGMEM emptyPattern[] = {
 	0x10, 0x28,
 	0xE0, 0x00,
-	' ', 1, 'v', FW_REV_MAJOR + '0', '.', FW_REV_MINOR + '0', ' ', '-',
+	' ', ' ', 'v', FW_REV_MAJOR + '0', '.', FW_REV_MINOR + '0', ' ', '-',
 	' ', 'B', 'l', 'i', 'n', 'k', 'e', 'n', 's', 't', 'a', 'r',
 	' ', 'S', 'p', 'e', 'i', 'c', 'h', 'e', 'r', ' ', 'i', 's', 't',
 	' ', 'l', 'e', 'e', 'r', ' '};
@@ -68,7 +78,7 @@ const uint8_t PROGMEM emptyPattern[] = {
 const uint8_t PROGMEM emptyPattern[] = {
 	0x10, 0x26,
 	0xE0, 0x00,
-	' ', 1, 'v', FW_REV_MAJOR + '0', '.', FW_REV_MINOR + '0', ' ', '-',
+	' ', ' ', 'v', FW_REV_MAJOR + '0', '.', FW_REV_MINOR + '0', ' ', '-',
 	' ', 'B', 'l', 'i', 'n', 'k', 'e', 'n', 's', 't', 'a', 'r',
 	' ', 'S', 't', 'o', 'r', 'a', 'g', 'e', ' ', 'i', 's',
 	' ', 'e', 'm', 'p', 't', 'y', ' '};
@@ -79,9 +89,9 @@ const uint8_t PROGMEM emptyPattern[] = {
 // Speed = 26 (250 - 0xE0), No delay
 // Character data: transmission error message
 const uint8_t PROGMEM timeoutPattern[] = {
-	0x10, 0x16,
+	0x10, 0x15,
 	0xE0, 0x00,
-	' ', 2, ' ', 'U', 'e', 'b', 'e', 'r', 't', 'r', 'a', 'g', 'u', 'n', 'g',
+	' ', ' ', ' ', FONT_CODE_UE, 'b', 'e', 'r', 't', 'r', 'a', 'g', 'u', 'n', 'g',
 	's', 'f', 'e', 'h', 'l', 'e', 'r'};
 #else
 // timeoutPattern: TEXT type, length = 21 chars
@@ -90,7 +100,7 @@ const uint8_t PROGMEM timeoutPattern[] = {
 const uint8_t PROGMEM timeoutPattern[] = {
 	0x10, 0x15,
 	0xE0, 0x00,
-	' ', 2, ' ', 'T', 'r', 'a', 'n', 's', 'm', 'i', 's', 's', 'i', 'o', 'n',
+	' ', ' ', ' ', 'T', 'r', 'a', 'n', 's', 'm', 'i', 's', 's', 'i', 'o', 'n',
 	' ', 'e', 'r', 'r', 'o', 'r'};
 #endif
 

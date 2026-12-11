@@ -95,8 +95,9 @@ test('entry heads are decoded for texts and animations', () => {
  * The listing shows one line per entry with what can be said from its first bytes.
  */
 test('entries are described in one line', () => {
-    const text = parseEntry(Uint8Array.from([0x10, 0x05, 0xe0, 0x00, 0x48, 0x69, 0x21, 0x7f, 0xe4]))
-    assert.equal(describeEntry(1, 8, text), '  1  page   8  text          5 bytes  speed 14, delay 0, direction 0, repeat 0  "Hi!.."')
+    // Text bytes are positions in the font: 9 is ü, 10 is ß, and 0xe4 has no glyph.
+    const text = parseEntry(Uint8Array.from([0x10, 0x05, 0xe0, 0x00, 0x47, 0x72, 0x09, 0x0a, 0xe4]))
+    assert.equal(describeEntry(1, 8, text), '  1  page   8  text          5 bytes  speed 14, delay 0, direction 0, repeat 0  "Grüß\uFFFD"')
 
     const truncated = parseEntry(Uint8Array.from([0x10, 0x40, 0xd2, 0x13, 0x41, 0x42]))
     assert.equal(

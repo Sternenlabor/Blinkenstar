@@ -1,5 +1,10 @@
 import { randomBytes } from 'node:crypto'
 
+import { encodeText, loadFont, toFallbackText } from './charset.mjs'
+
+/** The font decides which byte stands for which character, see charset.mjs. */
+const FONT = loadFont()
+
 const SAMPLE_RATE = 48000
 const INT16_MAX = 32767
 
@@ -103,13 +108,13 @@ export function createTransferTestPattern({
 }
 
 /**
- * Convert ASCII text into raw byte values.
+ * Convert text into the bytes the board stores: one byte per character, its position in the font.
  *
- * @param {string} text Input text.
- * @returns {number[]} ASCII byte array.
+ * @param {string} text Input text made of characters of the font.
+ * @returns {number[]} Text bytes.
  */
-function toAsciiBytes(text) {
-    return [...Buffer.from(text, 'ascii')]
+function toTextBytes(text) {
+    return encodeText(text, FONT)
 }
 
 /**
@@ -119,8 +124,21 @@ function toAsciiBytes(text) {
  * @returns {number[]} Two-byte length header.
  */
 function createTextFrameHeader(text) {
-    const length = Buffer.byteLength(text, 'ascii')
+    const length = toTextBytes(text).length
     return [0x10 | (length >> 8), length & 0xff]
+}
+
+/**
+ * Rewrite a pattern for firmware before 1.3, whose font is ASCII only: `Grüße` becomes `Gruesse`.
+ *
+ * The slow signals carry this form, as in the web editor. They are what older firmware receives, and a
+ * blank or a random glyph in place of every special character would be worse than the old spelling.
+ *
+ * @param {{type: string, text: string}} pattern Pattern with any characters of the font.
+ * @returns {{type: string, text: string}} The same pattern with an ASCII text.
+ */
+export function toCompatiblePattern(pattern) {
+    return pattern && pattern.type === 'text' ? { ...pattern, text: toFallbackText(pattern.text, FONT) } : pattern
 }
 
 /**
@@ -162,13 +180,14 @@ function assertSupportedPattern(pattern) {
 
 /**
  * Build the bytes the firmware stores for one pattern: frame header, metadata and payload.
+ * The fast transfer sends these bytes as they are, special characters included.
  *
  * @param {{type: string, text: string, speed: number, delay: number, direction: number, repeat: number}} pattern Pattern to encode.
  * @returns {number[]} Stored bytes of the pattern.
  */
 export function encodePatternBytes(pattern) {
     assertSupportedPattern(pattern)
-    return [...createTextFrameHeader(pattern.text), ...createLegacyTextHeader(pattern), ...toAsciiBytes(pattern.text)]
+    return [...createTextFrameHeader(pattern.text), ...createLegacyTextHeader(pattern), ...toTextBytes(pattern.text)]
 }
 
 /**
@@ -181,7 +200,7 @@ function buildLegacyRawBytes(patterns) {
     const bytes = [...LEGACY_START]
 
     for (const pattern of patterns) {
-        bytes.push(...LEGACY_BLOCK, ...encodePatternBytes(pattern))
+        bytes.push(...LEGACY_BLOCK, ...encodePatternBytes(toCompatiblePattern(pattern)))
     }
 
     bytes.push(...LEGACY_END)
@@ -197,13 +216,14 @@ function buildLegacyRawBytes(patterns) {
 function buildModernRawBytes(patterns) {
     const bytes = [...MODERN_START]
 
-    for (const pattern of patterns) {
-        assertSupportedPattern(pattern)
+    for (const original of patterns) {
+        assertSupportedPattern(original)
+        const pattern = toCompatiblePattern(original)
         bytes.push(
             ...MODERN_BLOCK,
             ...createTextFrameHeader(pattern.text),
             ...createModernTextHeader(pattern),
-            ...toAsciiBytes(pattern.text)
+            ...toTextBytes(pattern.text)
         )
     }
 

@@ -412,8 +412,7 @@ void Display::update()
                 disp_buf[i] = disp_buf[i + 1];
             }
 
-            uint8_t glyphIndex = pgm_read_byte(emptyPattern + 4 + str_pos);
-            const uint8_t *glyph_addr = (const uint8_t *)pgm_read_ptr(&font[glyphIndex]);
+            const uint8_t *glyph_addr = fontGlyph(pgm_read_byte(emptyPattern + 4 + str_pos));
             uint8_t glyph_len = pgm_read_byte(&glyph_addr[0]);
             char_pos++;
 
@@ -489,7 +488,7 @@ void Display::update()
             }
 
             // Load current character glyph from PROGMEM
-            const uint8_t *glyph_addr = (const uint8_t *)pgm_read_ptr(&font[current_anim->data[chunk_offset]]);
+            const uint8_t *glyph_addr = fontGlyph(current_anim->data[chunk_offset]);
             uint8_t glyph_len = pgm_read_byte(&glyph_addr[0]);
             char_pos++;
 

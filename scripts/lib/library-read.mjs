@@ -1,4 +1,5 @@
 import { judgeTransfer, pagesToJudge, readBoardState, readBytes } from './eeprom-check.mjs'
+import { decodeText, loadFont } from './charset.mjs'
 import { ENTRY_HEADER_BYTES, INDEX_PAGES, MAX_ENTRIES, PAGE_BYTES } from './fast-transfer.mjs'
 
 /*
@@ -11,6 +12,9 @@ import { ENTRY_HEADER_BYTES, INDEX_PAGES, MAX_ENTRIES, PAGE_BYTES } from './fast
 export const ENTRY_HEAD_BYTES = PAGE_BYTES
 
 const TYPE_NAMES = { 1: 'text', 2: 'animation' }
+
+/** The font turns stored text bytes back into characters, see charset.mjs. */
+const FONT = loadFont()
 
 /**
  * Decode the index at the start of the EEPROM.
@@ -78,8 +82,8 @@ export function describeEntry(position, startPage, entry) {
     const more = entry.complete ? '' : '...'
     const content =
         entry.type === 'text'
-            ? // Text is stored in the firmware's 8-bit character set; show what is not plain ASCII as a dot.
-              `"${[...entry.payload].map((byte) => (byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : '.')).join('')}${more}"`
+            ? // Text is stored as positions in the firmware's font; a byte without a character shows as U+FFFD.
+              `"${decodeText(entry.payload, FONT)}${more}"`
             : `${Math.floor(entry.payloadLength / 8)} frames, starts ${Buffer.from(entry.payload.subarray(0, 16)).toString('hex')}${entry.payload.length > 16 || !entry.complete ? '...' : ''}`
 
     return `${String(position).padStart(3)}  page ${String(startPage).padStart(3)}  ${entry.type.padEnd(9)}  ${String(entry.payloadLength).padStart(4)} bytes  ${settings}  ${content}`

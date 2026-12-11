@@ -12,6 +12,8 @@
         "library:read": "node scripts/read-library.mjs",
         "adc:capture": "node scripts/capture-adc.mjs",
         "matrix:shots": "node scripts/matrix-shots.mjs",
+        "font:generate": "node scripts/generate-font.mjs",
+        "font:preview": "node scripts/preview-text.mjs",
         "flash:auto": "node scripts/auto-flash.mjs"
     },
     "dependencies": {

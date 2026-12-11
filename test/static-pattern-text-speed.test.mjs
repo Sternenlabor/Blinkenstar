@@ -28,7 +28,7 @@ test('empty text pattern uses the upstream no-delay metadata bytes', () => {
 test('empty storage message keeps the original boot intro text', () => {
     const staticPatterns = fs.readFileSync(staticPatternsPath, 'utf8')
 
-    assert.match(staticPatterns, /' ', 1, 'v', FW_REV_MAJOR \+ '0', '\.', FW_REV_MINOR \+ '0', ' ', '-'/)
+    assert.match(staticPatterns, /' ', ' ', 'v', FW_REV_MAJOR \+ '0', '\.', FW_REV_MINOR \+ '0', ' ', '-'/)
     assert.match(staticPatterns, /'B', 'l', 'i', 'n', 'k', 'e', 'n', 's', 't', 'a', 'r'/)
     assert.match(staticPatterns, /'S', 't', 'o', 'r', 'a', 'g', 'e', ' ', 'i', 's',\s*' ', 'e', 'm', 'p', 't', 'y'/s)
 })

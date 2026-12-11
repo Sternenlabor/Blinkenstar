@@ -1,14 +1,15 @@
 #include <Arduino.h>
 #include <stdint.h>
 
-// Firmware version shown in the boot text ("v1.2 - Blinkenstar ..."), one digit each.
+// Firmware version shown in the boot text ("v1.3 - Blinkenstar ..."), one digit each.
 // 1.1 is the first version that understands the fast transfer protocol next to the original one.
 // 1.2 draws less current: the CPU sleeps between its tasks and a switched-off board really is off.
+// 1.3 shows special characters: a text byte is the position of its glyph in the font, see font.json.
 #ifndef FW_REV_MAJOR
 #define FW_REV_MAJOR 1
 #endif
 #ifndef FW_REV_MINOR
-#define FW_REV_MINOR 2
+#define FW_REV_MINOR 3
 #endif
 
 // --- Animation definitions ---

@@ -66,6 +66,11 @@ export function loadEditor(editorDir) {
             compile(`src/Services/${name}.ts`, path.join(serviceDir, `${name}.js`))
         }
         compile('src/animationOrder.ts', path.join(outDir, 'src', 'animationOrder.js'))
+        // Since version 1.5.0 the modems spell texts with the editor's copy of the font table.
+        if (fs.existsSync(path.join(editorDir, 'src', 'font.ts'))) {
+            compile('src/font.ts', path.join(outDir, 'src', 'font.js'))
+            fs.copyFileSync(path.join(editorDir, 'src', 'font.json'), path.join(outDir, 'src', 'font.json'))
+        }
         fs.copyFileSync(path.join(editorDir, 'src', 'Services', 'transferProgress.js'), path.join(serviceDir, 'transferProgress.js'))
 
         const require = createRequire(path.join(editorDir, 'package.json'))
@@ -139,11 +144,15 @@ export function createEditorTransfer(editor, options, random = Math.random) {
     const library = createEditorLibrary(options.pages, editor.immutable, random)
     const { samples, fastSamples } = quietly(() => editor.signal.createTransferSignal(library))
     const pause = Math.round(editor.signal.FALLBACK_PAUSE_SECONDS * SAMPLE_RATE)
-    const entries = quietly(() =>
-        [...library.values()]
-            .sort((a, b) => a.sortOrder - b.sortOrder)
-            .map((animation) => Uint8Array.from(editor.Modem.prototype.encodeAnimation(animation)))
-    )
+    const animations = [...library.values()].sort((a, b) => a.sortOrder - b.sortOrder)
+    /**
+     * The bytes the board stores for the library after one part of the signal.
+     *
+     * @param {boolean} compatible True for the part older firmware receives, which spells texts in ASCII.
+     * @returns {Uint8Array[]} One byte array per entry, in sort order.
+     */
+    const encode = (compatible) =>
+        quietly(() => animations.map((animation) => Uint8Array.from(editor.Modem.prototype.encodeAnimation(animation, compatible))))
     // The editor always builds the complete signal; the bench can still play its two parts on their own.
     const played =
         options.mode === 'fast'
@@ -154,8 +163,8 @@ export function createEditorTransfer(editor, options, random = Math.random) {
 
     return {
         samples: played,
-        fastEntries: entries,
-        compatibleEntries: entries,
+        fastEntries: encode(false),
+        compatibleEntries: encode(true),
         fastSeconds: options.mode === 'compatible' ? 0 : fastSamples / SAMPLE_RATE
     }
 }
