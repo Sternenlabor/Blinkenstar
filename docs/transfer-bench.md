@@ -2,6 +2,7 @@
 
 These tools check the audio transfer on a real board, without any hardware, and on the analog side.
 They were written for the fast transfer of firmware 1.1 (see [Transfer Protocol](./transfer-protocol.md)) and are kept so the same checks can be repeated after every change to the modem, the receiver or the editor's sender.
+A change that touches when the CPU sleeps or what is switched on has checks of its own, see [Power Consumption](./power.md).
 
 | Command | Purpose | Needs |
 | --- | --- | --- |
@@ -9,6 +10,7 @@ They were written for the fast transfer of firmware 1.1 (see [Transfer Protocol]
 | `npm run transfer:verify` | play a transfer and check through the programmer what the EEPROM holds | audio cable, programmer |
 | `npm run library:read` | list what a board has stored, for example after a transfer from a browser | programmer |
 | `npm run transfer:simulate` | run the sender through a model of the audio input into the firmware's decoder | C++ compiler |
+| `npm run power:simulate` | run a firmware image in a model of the whole board and compare it with another image, see [Power Consumption](./power.md) | nothing |
 | `npm run adc:capture` | record what the audio input looks like to the ADC | audio cable, programmer |
 | `npm run matrix:shots` | photograph the LED matrix through an Android phone | phone, `adb`, `ffmpeg` |
 
@@ -25,7 +27,7 @@ Hardware:
 
 Software:
 
-- `npm install` in the repository root
+- `npm install` in the repository root; it also fetches `avr8js`, the AVR instruction set simulator behind `power:simulate`
 - PlatformIO for the firmware builds, `avrdude` for the programmer
 - a C++17 compiler (`c++`) for the simulation and the host tests
 - `adb` and `ffmpeg` only for `matrix:shots`
@@ -87,17 +89,53 @@ This works because the test library never ends an entry on a page boundary: the 
 | `-- --firmware firmware/bench/reference/firmware_v1.0_en.hex` | both, to firmware 1.0 | stored (by the old protocol) |
 | `-- --fast-pages 40 --firmware firmware/bench/reference/firmware_v1.0_en.hex --expect compatible` | 10 s of fast signal with a different library, then the old signals | firmware 1.0 stored the library of the old signal and nothing else |
 | `-- --fast --pages 248` | a full library, 60 s of fast signal | all 252 pages are stored: 248 data pages and the four index pages the test library needs |
+| `-- --compatible --pages 248` | a full library with the old signals, 192 s | stored by the old protocol; see [Comparing Two Firmware Images](#comparing-two-firmware-images) before reading a failure as a fault of the firmware |
 | `-- --fast --pages 0` | an empty library | the board is empty |
 | `-- --transfers 2` | two transfers without a reset in between | the second library is stored |
 | `-- --editor ../Blinkenstar-Webedit` | the signal the web editor's own code produces, texts and animations | the library is stored |
 | `-- --fast --fast-amplitude 0.06` | fast signal at 6 % of full scale instead of 80 % | stored: the level margin is still there |
 | `-- --runs 10` | repeats the whole check | all runs pass |
+| `-- --against firmware/bench/reference/firmware_v1.1_en.hex` | every run twice: first to firmware 1.1, then to the firmware under test | the firmware under test passes; the result of firmware 1.1 is printed next to it |
 
 Further options: `--passes`, `--compatible-level`, `--expect`, `--helper`, `--wav <file>` (keep the played signal), `--shots <name>` (camera contact sheet after the transfer) and `--keep-helper`.
+
+A failed run names the pages that differ from what the expected protocol stores, neighbours joined into ranges. `175-255` after a transfer with the old protocol means that it broke off at page 175 and nothing arrived after that.
 
 `--editor` compiles the transfer code of a checkout of the web editor with the editor's own Babel setup and plays what it produces, so the check covers the real sender and not a copy of it. The checkout needs its dependencies installed.
 
 `firmware/bench/reference/firmware_v1.0_en.hex` is the image that was read from a board on 2026-12-11 before the fast transfer existed. It reports version 1.0 and stands in for the boards that are in use with older firmware.
+
+`firmware/bench/reference/firmware_v1.1_en.hex` is the English release image of firmware 1.1 as it was published in `firmware/dist/release/` (commit `b7ae690`). It is the last version whose CPU never sleeps and the yardstick for the power-saving changes of version 1.2: what the board does has to stay what this image does.
+
+## Comparing Two Firmware Images
+
+A transfer can fail for reasons that have nothing to do with the firmware under test: the cable, the volume, a playback that stutters.
+`--against <hex>` plays every run to a second image as well, first to that one and then to the firmware under test, so both meet the same conditions within minutes of each other:
+
+```bash
+npm run transfer:verify -- --compatible --pages 248 --runs 3 --against firmware/bench/reference/firmware_v1.1_en.hex
+```
+
+```text
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the old protocol.
+PASS [firmware.hex]: The library was stored correctly by the old protocol.
+FAIL [firmware_v1.1_en.hex]: The EEPROM does not hold the transferred library. The index page does not list the entries. Pages that differ from a transfer with the old protocol: 76-255.
+PASS [firmware.hex]: The library was stored correctly by the old protocol.
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the old protocol.
+PASS [firmware.hex]: The library was stored correctly by the old protocol.
+firmware.hex (under test): 3 of 3 runs passed
+firmware_v1.1_en.hex (comparison): 2 of 3 runs passed
+```
+
+Only the firmware under test decides the exit code. Every run plays a new random library, so the two images get the same kind of transfer, not the same bytes. The firmware under test is on the board when the tool ends.
+
+The output above is that of the run of 2026-12-11 with firmware 1.2, with the file name of the image under test replaced by the default one, and it shows why the comparison exists.
+A full library with the old signals plays for 192 seconds, and the old protocol has neither a checksum nor a repeat. Its Hamming code corrects a flipped bit; one bit that is lost or added shifts everything behind it.
+On this bench that transfer fails now and then with firmware 1.1 as well, in 2 of 6 runs that day, so a single failure says nothing about the firmware under test.
+The fast transfer of the same library takes 60 seconds with its repeat and did not fail.
+
+While a transfer plays, leave the computer alone. Simulations that ran on the machine that plays the signal coincided with two of the failures of that day; builds and test runs load it in the same way.
+The runs of that day are listed in the [material of the power-saving design note](./superpowers/specs/2026-12-11-power-saving-design/measurements/long-transfer-runs.txt).
 
 ## Looking At What A Board Has Stored
 
@@ -234,5 +272,5 @@ The host side is `scripts/lib/adc-capture.mjs`. When a capture has finished, the
 1. `npm test`, with `BLINKENSTAR_WEBEDIT_DIR` set if the editor's sender changed as well
 2. `npm run transfer:simulate -- --sweep`
 3. build `release` and the two helper images
-4. on the board: the calls of the table in [Checking A Transfer On The Board](#checking-a-transfer-on-the-board)
+4. on the board: the calls of the table in [Checking A Transfer On The Board](#checking-a-transfer-on-the-board); the full library with the old signals as a comparison, see [Comparing Two Firmware Images](#comparing-two-firmware-images)
 5. for a change to the editor: a transfer from the browser to firmware 1.1 and to `firmware_v1.0_en.hex`, each checked with `npm run library:read -- --full`

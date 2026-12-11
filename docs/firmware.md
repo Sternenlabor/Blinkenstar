@@ -2,9 +2,11 @@
 
 ## Firmware Version
 
-The current firmware is version 1.1. The version is part of the text an empty board scrolls after power-up (`v1.1 - Blinkenstar Storage is empty`) and is set by `FW_REV_MAJOR` and `FW_REV_MINOR` in [`Display.h`](../firmware/lib/Display/Display.h).
+The current firmware is version 1.2. The version is part of the text an empty board scrolls after power-up (`v1.2 - Blinkenstar Storage is empty`) and is set by `FW_REV_MAJOR` and `FW_REV_MINOR` in [`Display.h`](../firmware/lib/Display/Display.h).
 
 Version 1.1 added the fast transfer described in [Transfer Protocol](./transfer-protocol.md). It still receives everything version 1.0 did.
+
+Version 1.2 draws less supply current and does everything else as version 1.1 did: the CPU sleeps between its interrupts, and a board that is switched off no longer keeps its audio input powered. See [Power Consumption](./power.md).
 
 ## Supported Environments
 
@@ -103,7 +105,9 @@ cp .pio/build-de/release/firmware.hex dist/release/firmware_de.hex
 cp .pio/build-de/release/firmware.elf dist/release/firmware_de.elf
 ```
 
-Check the size line of both builds: version 1.1 uses 8108 (English) and 8110 (German) of the 8192 bytes of flash.
+Check the size line of both builds: version 1.2 uses 8160 (English) and 8162 (German) of the 8192 bytes of flash.
+
+Run `npm test` afterwards. Its power simulation tests run the English image in `dist/release/` through a model of the board and compare it with firmware 1.1, see [Power Consumption](./power.md).
 
 ## Fuse Note
 
@@ -157,7 +161,8 @@ In `release`:
 - a completed transfer is reloaded from external EEPROM, then shown on the matrix
 - left and right buttons browse stored patterns
 - finite-repeat stored animations now honor their encoded pause and repeat count before auto-advancing to the next stored pattern
-- holding both buttons shuts the board down
+- between its interrupts the CPU sleeps in idle mode; it stays awake while a button is involved, while a signal is on the audio input and while a transfer is in progress
+- holding both buttons shuts the board down: the MCU stops its clock, and the receiver with its ADC and the bias divider of the audio input stays off until both buttons wake the board again
 - holding both buttons during power connection clears storage
 
 In `release-liion`:
@@ -176,28 +181,33 @@ In `jp1debug`:
 - RX uses polling mode and the original protocol only
 - debug output is sent through JP1 TX
 
-## Intentional Upstream Difference
+## Idle Sleep
 
-Upstream `blinkenrocket/firmware` puts the MCU into idle sleep between normal loop iterations so timer and modem interrupts wake it again immediately.
+Upstream `blinkenrocket/firmware` puts the MCU into idle sleep between normal loop iterations so timer and modem interrupts wake it again immediately. Blinkenstar did not do that up to version 1.1 and stayed in the Arduino `loop()` model.
 
-Blinkenstar does not currently do that during normal runtime. The checked-in firmware only enters deep sleep for the explicit shutdown path, and otherwise stays in the Arduino `loop()` model.
+Since version 1.2 the main loop of `release` ends with `System::idle_()`. It sleeps in idle mode and looks after every interrupt whether there is work for a loop pass:
 
-This is intentional for now:
+- the display has finished a refresh, every 2 ms: the animation may have to move on, and `millis()` and every timeout advance at this pace
+- a button is down
+- the receiver is busy: a signal is on the audio input, a transfer is in progress or a block of the fast transfer is waiting
 
-- the board already has a deliberate modem boot delay to give the display and analog front-end a quiet startup window
-- the current firmware goals have prioritized receive/display stability and predictable bring-up over active-idle power tuning
+Otherwise it goes straight back to sleep. The check runs with interrupts disabled and `SLEEP` follows `SEI` directly, so no interrupt can slip in between and leave its work waiting.
 
-If this is revisited later, the likely implementation target is a bench-validated idle-sleep path in normal runtime only, gated by:
+Two rules keep the behaviour of version 1.1:
 
-- confirming timer and modem wakeups still behave reliably on this board
-- checking that receive stability is not degraded by the sleep/wake cadence
-- measuring whether the power reduction is large enough to justify the added runtime complexity
+- While a button press is being handled the loop does not sleep at all. Button timing, including the hold that shuts the board down, is counted in passes of the busy loop and must not stretch.
+- While a signal is on the audio input or a transfer is in progress the loop does not sleep either. The receiver then runs under the conditions of version 1.1, where the CPU drew a constant current. The old protocol decides by the size of the differences between ADC samples and has no repeats, so nothing may be added to those samples.
+
+Builds whose main loop does the sampling or counts its passes keep the busy loop: `jp1debug` polls the ADC, and `release-liion` times the supply check of its low-battery lockout in loop passes.
+`hwdiag` has a minimal main loop of its own and takes no part in any of this.
+
+What the sleep saves, what else version 1.2 switches off and how both are checked is described in [Power Consumption](./power.md).
 
 ## Current Caveats
 
 `debugwire` is present in the config, but it currently does not fit within the ATtiny88 flash budget in the checked-in tree.
 Use `release`, `jp1debug`, or `hwdiag` for normal work unless you are explicitly trimming the debug image.
 
-`release` uses 8108 of 8192 bytes of flash and 366 of 512 bytes of RAM. New features need room made elsewhere first.
+`release` uses 8160 of 8192 bytes of flash and 367 of 512 bytes of RAM. New features need room made elsewhere first.
 
 The helper images for transfer checks live outside these environments, in [`firmware/bench/`](../firmware/bench/); see [Transfer Bench](./transfer-bench.md).

@@ -23,11 +23,13 @@ This repository contains the board hardware, the firmware, and Node-based bench 
 
 ## Install
 
-Install the Node dependency once at the repo root:
+Install the Node dependencies once at the repo root:
 
 ```bash
 npm install
 ```
+
+This fetches `speaker` for the audio playback and the development dependency `avr8js`, the AVR instruction set simulator behind `npm run power:simulate` and the power simulation tests of `npm test`.
 
 ## First Verification
 

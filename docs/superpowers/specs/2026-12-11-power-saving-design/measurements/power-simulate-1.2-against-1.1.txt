@@ -1,0 +1,88 @@
+firmware_v1.1_en.hex runs with the version number in its built-in text changed from 1.1 to 1.2,
+so that both images scroll the same text on an empty board.
+
+playback: firmware_v1.1_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            1.50 s  100.0 %    0.0 %    0.0 %  100.0 %   32.4 %  100.0 %      1.89  3.44 mA
+  playing          6.00 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      2.21  3.58 mA
+  OK   the matrix shows the stored text (88 pictures)
+playback: firmware_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            1.50 s   85.0 %   15.0 %    0.0 %   32.4 %   32.4 %    0.0 %      1.89  2.85 mA
+  playing          6.00 s   52.7 %   47.3 %    0.0 %  100.0 %  100.0 %    0.0 %      2.21  2.32 mA
+  OK   the matrix shows the stored text (88 pictures)
+  SAME behaviour as firmware_v1.1_en.hex: 88 pictures on the matrix, the same, at most 0.0 ms apart; no EEPROM writes
+
+empty: firmware_v1.1_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            1.50 s  100.0 %    0.0 %    0.0 %  100.0 %   33.2 %  100.0 %      0.97  3.44 mA
+  scrolling       14.00 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      1.75  3.58 mA
+  OK   the matrix scrolls the built-in text (279 pictures)
+empty: firmware_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            1.50 s   84.6 %   15.4 %    0.0 %   33.2 %   33.2 %    0.0 %      0.97  2.85 mA
+  scrolling       14.00 s   52.7 %   47.3 %    0.0 %  100.0 %  100.0 %    0.0 %      1.75  2.31 mA
+  OK   the matrix scrolls the built-in text (279 pictures)
+  SAME behaviour as firmware_v1.1_en.hex: 279 pictures on the matrix, the same, at most 0.0 ms apart; no EEPROM writes
+
+transfer: firmware_v1.1_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            2.50 s  100.0 %    0.0 %    0.0 %  100.0 %   59.9 %  100.0 %      1.02  3.50 mA
+  signal           7.79 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      1.95  3.58 mA
+  silence          2.48 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      2.64  3.58 mA
+  storing          1.50 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      2.66  3.58 mA
+  after            3.00 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      2.60  3.58 mA
+  OK   the library is stored (The library was stored correctly by the fast protocol.)
+transfer: firmware_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            2.50 s   71.9 %   28.1 %    0.0 %   59.9 %   59.9 %    0.0 %      1.02  2.63 mA
+  signal           7.79 s   99.9 %    0.1 %    0.0 %  100.0 %  100.0 %    0.0 %      1.95  3.52 mA
+  silence          2.48 s   52.8 %   47.2 %    0.0 %  100.0 %  100.0 %    0.0 %      2.64  2.32 mA
+  storing          1.50 s   52.8 %   47.2 %    0.0 %  100.0 %  100.0 %    0.0 %      2.66  2.32 mA
+  after            3.00 s   52.8 %   47.2 %    0.0 %  100.0 %  100.0 %    0.0 %      2.60  2.32 mA
+  OK   the library is stored (The library was stored correctly by the fast protocol.)
+  SAME behaviour as firmware_v1.1_en.hex: 214 pictures on the matrix, the same, at most 0.0 ms apart (14 and 14 pictures of a single refresh left out); 8 EEPROM writes, the same, at most 0.1 ms apart
+
+buttons: firmware_v1.1_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            2.50 s  100.0 %    0.0 %    0.0 %  100.0 %   59.4 %  100.0 %      2.25  3.50 mA
+  next             1.60 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      1.63  3.58 mA
+  next again       1.60 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      1.85  3.58 mA
+  previous         1.60 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      1.67  3.58 mA
+  OK   "next" loads an entry (135 bytes read from the EEPROM)
+  OK   "next again" loads an entry (135 bytes read from the EEPROM)
+  OK   "previous" loads an entry (135 bytes read from the EEPROM)
+buttons: firmware_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            2.50 s   72.1 %   27.9 %    0.0 %   59.4 %   59.4 %    0.0 %      2.25  2.64 mA
+  next             1.60 s   57.9 %   42.1 %    0.0 %  100.0 %  100.0 %    0.0 %      1.63  2.45 mA
+  next again       1.60 s   57.9 %   42.1 %    0.0 %  100.0 %  100.0 %    0.0 %      1.85  2.45 mA
+  previous         1.60 s   57.9 %   42.1 %    0.0 %  100.0 %  100.0 %    0.0 %      1.66  2.45 mA
+  OK   "next" loads an entry (135 bytes read from the EEPROM)
+  OK   "next again" loads an entry (135 bytes read from the EEPROM)
+  OK   "previous" loads an entry (135 bytes read from the EEPROM)
+  SAME behaviour as firmware_v1.1_en.hex: 87 pictures on the matrix, the same, at most 2.1 ms apart (3 and 2 pictures of a single refresh left out); no EEPROM writes
+
+shutdown: firmware_v1.1_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            2.50 s  100.0 %    0.0 %    0.0 %  100.0 %   59.4 %  100.0 %      2.25  3.50 mA
+  switching off    3.00 s   36.8 %    0.0 %   63.2 %  100.0 %  100.0 %  100.0 %      0.32  1.63 mA
+  off              5.00 s    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %  100.0 %      0.00  0.49 mA
+  switching on     0.80 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      1.04  3.58 mA
+  on again         2.00 s  100.0 %    0.0 %    0.0 %  100.0 %  100.0 %  100.0 %      2.75  3.58 mA
+  OK   the MCU stops its clock (clock state: power-down)
+  OK   the matrix is dark while the board is off (0 refreshes)
+  OK   the board shows its text again (976 refreshes)
+shutdown: firmware_en.hex
+  stretch            time    awake     idle  stopped      ADC     bias  compar.  LEDs lit  MCU and input
+  start            2.50 s   72.1 %   27.9 %    0.0 %   59.4 %   59.4 %    0.0 %      2.25  2.64 mA
+  switching off    3.00 s   36.8 %    0.0 %   63.2 %   36.8 %   36.8 %    0.0 %      0.32  1.30 mA
+  off              5.00 s    0.0 %    0.0 %  100.0 %    0.0 %    0.0 %    0.0 %      0.00  0.2 µA
+  switching on     0.80 s   76.5 %   23.5 %    0.0 %   49.7 %   49.7 %    0.0 %      1.04  2.71 mA
+  on again         2.00 s   52.7 %   47.3 %    0.0 %  100.0 %  100.0 %    0.0 %      2.75  2.31 mA
+  OK   the MCU stops its clock (clock state: power-down)
+  OK   the matrix is dark while the board is off (0 refreshes)
+  OK   the board shows its text again (977 refreshes)
+  SAME behaviour as firmware_v1.1_en.hex: 70 pictures on the matrix, the same, at most 2.0 ms apart (7 and 5 pictures of a single refresh left out); no EEPROM writes
+
+All scenarios passed.

@@ -4,7 +4,7 @@
 
 On normal power-up, the `release` firmware does one of two things:
 
-- if storage is empty, it scrolls the built-in `Storage is empty` message, which starts with the firmware version, for example `v1.1`
+- if storage is empty, it scrolls the built-in `Storage is empty` message, which starts with the firmware version, for example `v1.2`
 - if storage contains saved content, it restores the first stored text or animation
 
 ## During Transfer
@@ -50,8 +50,10 @@ The browse action happens on release, which avoids fighting the dual-button shut
 
 - hold both buttons to start the shutdown animation
 - after shutdown, the matrix turns off and the MCU enters deep sleep
-- press a button to wake the board
+- hold both buttons again to wake the board; a single button does not wake it
 - on wake, the display state is restored instead of returning to a blank frame
+
+A board that is switched off does not listen for transfers. Since firmware 1.2 it also switches the audio input and its ADC off for that time, which takes the supply current of the MCU from about half a milliampere down to about a microampere; see [Power Consumption](./power.md).
 
 ## Factory Reset
 

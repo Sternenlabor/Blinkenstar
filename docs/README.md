@@ -17,6 +17,8 @@ The design and implementation records in [`docs/superpowers/`](./superpowers/) r
   How texts and animations travel through the audio cable: the fast protocol of firmware 1.1, the older ones, and how one signal serves every firmware version.
 - [Transfer Bench](./transfer-bench.md)
   Tools that check a transfer on a real board, simulate it without hardware, measure the audio input, and photograph the display.
+- [Power Consumption](./power.md)
+  What draws current, what firmware 1.2 does about it, and the board model that shows where the supply current goes.
 - [Hardware Guide](./hardware.md)
   KiCad source files, generated artifacts, and manufacturing outputs.
 - [Development Guide](./development.md)
@@ -34,3 +36,4 @@ pio run -e release
 For normal board usage, start with the [Board Usage](./board-usage.md) guide.
 For bench bring-up, start with [Bench And Debug](./bench-and-debug.md).
 For work on the transfer itself, start with [Transfer Protocol](./transfer-protocol.md) and [Transfer Bench](./transfer-bench.md).
+For work on the supply current, start with [Power Consumption](./power.md).

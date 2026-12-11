@@ -14,6 +14,7 @@ That suite covers:
 - transfer encoder behavior
 - the fast transfer from the sender through a model of the audio input into the firmware's decoder, compiled for the host
 - the bench tools, with a stand-in for the programmer
+- the released firmware image in a model of the board: how long the CPU sleeps, what is on while the board is switched off, and that it shows and stores what firmware 1.1 did
 - structural firmware regressions
 - PlatformIO environment contract checks
 
@@ -50,6 +51,11 @@ pio run -e hwdiag
 The transfer is shared with the web editor. The byte-level reference is [Transfer Protocol](./transfer-protocol.md); both repositories test their encoder against the same reference vector.
 After a change to the modem, the receiver, the storage layout or a sender, follow the checklist at the end of [Transfer Bench](./transfer-bench.md): host tests, simulation sweep, and the checks on a real board.
 
+## Power Changes
+
+The released image has to keep the supply figures and the behaviour that [Power Consumption](./power.md) describes.
+After a change to the main loop, the sleep modes or the shutdown path, follow the checklist at the end of that page: the board model with `npm run power:simulate`, then the checks on a real board.
+
 ## Source Layout
 
 - [`firmware/src/main.cpp`](../firmware/src/main.cpp)
@@ -57,7 +63,7 @@ After a change to the modem, the receiver, the storage layout or a sender, follo
 - [`firmware/lib/`](../firmware/lib/)
   Private firmware modules.
 - [`firmware/bench/`](../firmware/bench/)
-  Helper firmware for the transfer bench and the reference image of firmware 1.0. Separate PlatformIO projects, not runtime environments.
+  Helper firmware for the transfer bench and the reference images of firmware 1.0 and 1.1. Separate PlatformIO projects, not runtime environments.
 - [`firmware/dist/`](../firmware/dist/)
   Flash helpers and the images new boards are flashed with.
 - [`scripts/`](../scripts/)

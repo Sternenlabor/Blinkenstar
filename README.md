@@ -13,6 +13,7 @@ This repository contains the Blinkenstar hardware design, AVR firmware, and Node
 Texts and animations are made in the web editor ([Sternenlabor/Blinkenstar-Webedit](https://github.com/Sternenlabor/Blinkenstar-Webedit)) and reach the board through an audio cable.
 Since firmware 1.1 the board also understands a fast transfer that needs about 32 seconds for a full library instead of three and a half minutes and works at a much lower volume.
 The editor plays one signal for every firmware version, so older boards keep working without a setting; see [Transfer Protocol](./docs/transfer-protocol.md).
+Firmware 1.2 does the same with less supply current, above all while the board is switched off; see [Power Consumption](./docs/power.md).
 
 ## Docs
 
@@ -23,6 +24,7 @@ The editor plays one signal for every firmware version, so older boards keep wor
 - [Bench And Debug](./docs/bench-and-debug.md)
 - [Transfer Protocol](./docs/transfer-protocol.md)
 - [Transfer Bench](./docs/transfer-bench.md)
+- [Power Consumption](./docs/power.md)
 - [Hardware Guide](./docs/hardware.md)
 - [ECAD Forge](https://ecadforge.app/?url=https%3A%2F%2Fgithub.com%2FSternenlabor%2FBlinkenstar%2Ftree%2Fmain%2Fhardware%2FBlinkenstar): inspect the KiCad hardware design in a browser without cloning the repository.
 - [Development Guide](./docs/development.md)
@@ -81,8 +83,15 @@ List what a board has stored:
 npm run library:read
 ```
 
+Run the firmware in a model of the board, without hardware, to see where the supply current goes:
+
+```bash
+npm run power:simulate
+```
+
 See [Bench And Debug](./docs/bench-and-debug.md) for JP1 wiring, diagnostic images, and recommended bring-up order,
-and [Transfer Bench](./docs/transfer-bench.md) for the transfer checks, the simulation, the ADC capture and the camera helper.
+[Transfer Bench](./docs/transfer-bench.md) for the transfer checks, the simulation, the ADC capture and the camera helper,
+and [Power Consumption](./docs/power.md) for the board model.
 
 ## License
 

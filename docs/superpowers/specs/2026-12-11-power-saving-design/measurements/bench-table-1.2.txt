@@ -1,0 +1,206 @@
+Transfer checks on the board with the final firmware 1.2 images, 2026-12-11
+===========================================================================
+
+Setup: one version 2 board on a 3.34 V supply, programmer on the ISP header, audio from a laptop headphone
+output at full volume. After every transfer the EEPROM was read back through the programmer.
+
+Images (MD5 of the file)
+  firmware/dist/release/firmware_en.hex           firmware 1.2, English  df25a72dfcccebf3bd364e137a63d7d3
+  firmware/dist/release/firmware_de.hex           firmware 1.2, German   2ef49310f5734b011cad2cea27098869
+  firmware/bench/reference/firmware_v1.1_en.hex   firmware 1.1           adfcf498889aa2bbbabd193be8f9f755
+  firmware/bench/reference/firmware_v1.0_en.hex   firmware 1.0           c2429de1427a6714dcce08d2734cae6b
+
+Result: every check passed.
+
+The call with --editor failed at 16:13:19 before anything was played: the web editor checkout next to this
+repository was in the middle of an unrelated change, and its transfer code imported a module that the bench
+tool does not compile. The call was repeated at 16:20:09 with the sources of the released web editor 1.4.0
+and passed. Below, the path of that copy is replaced by <web editor 1.4.0>, and the absolute paths in the
+error message of the failed call by relative ones.
+
+The board was left with firmware_en.hex and an empty library.
+
+One block per call: "=== start time and call", the output of the tool, "--- exit code".
+
+=== 16:08:43 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.8 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:09:06 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --fast
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 2.1 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:09:23 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --compatible
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 6.5 s, fast part 0.0 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the old protocol.
+--- exit 0
+=== 16:09:43 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --fast --drop-commit
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 1.9 s, fast part 1.9 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library is empty, as it has to be after an interrupted fast transfer.
+--- exit 0
+=== 16:09:59 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --drop-commit
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.1 s, fast part 1.9 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the old protocol.
+--- exit 0
+=== 16:10:22 npm run transfer:verify -- --firmware firmware/bench/reference/firmware_v1.0_en.hex
+Flashing firmware_v1.0_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.8 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_v1.0_en.hex
+PASS: The library was stored correctly by the old protocol.
+--- exit 0
+=== 16:10:46 npm run transfer:verify -- --fast-pages 40 --firmware firmware/bench/reference/firmware_v1.0_en.hex --expect compatible
+Flashing firmware_v1.0_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 17.6 s, fast part 9.9 s, 41 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_v1.0_en.hex
+PASS: The library was stored correctly by the old protocol.
+--- exit 0
+=== 16:11:19 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --fast --pages 248
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 60.0 s, fast part 60.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:12:43 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --transfers 2
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 2: 10.0 s, fast part 2.1 s, 7 pages
+Playing transfer 2 of 2: 9.4 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:13:19 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --editor ../Blinkenstar-Webedit
+Transfer verification failed: Cannot find module '../font'
+Require stack:
+- ../Blinkenstar-Webedit/.tmp-blinken-bench-gAbg9S/src/Services/modem.js
+- ../Blinkenstar-Webedit/.tmp-blinken-bench-gAbg9S/src/Services/modemFast.js
+- ../Blinkenstar-Webedit/package.json
+--- exit 1
+=== 16:13:23 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --fast --fast-amplitude 0.06
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 2.1 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:13:39 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --runs 10
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.0 s, fast part 2.0 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.3 s, fast part 2.0 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.5 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 10.1 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.6 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.7 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.2 s, fast part 2.0 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.6 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.9 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.5 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+10 of 10 runs passed
+--- exit 0
+=== 16:17:04 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --against firmware/bench/reference/firmware_v1.1_en.hex --runs 3
+Flashing firmware_v1.1_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.6 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.5 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_en.hex]: The library was stored correctly by the fast protocol.
+Flashing firmware_v1.1_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.5 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.8 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_en.hex]: The library was stored correctly by the fast protocol.
+Flashing firmware_v1.1_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.5 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the fast protocol.
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 10.0 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS [firmware_en.hex]: The library was stored correctly by the fast protocol.
+firmware_en.hex (under test): 3 of 3 runs passed
+firmware_v1.1_en.hex (comparison): 3 of 3 runs passed
+--- exit 0
+=== 16:19:09 npm run transfer:verify -- --firmware firmware/dist/release/firmware_de.hex
+Flashing firmware_de.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.8 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_de.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:19:32 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --fast --pages 0
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 0.7 s, fast part 0.7 s, 1 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by either protocol (identical result).
+--- exit 0
+=== done 16:19:47
+
+=== 16:20:09 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --editor <web editor 1.4.0>
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 9.8 s, fast part 2.1 s, 7 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by the fast protocol.
+--- exit 0
+=== 16:20:37 npm run transfer:verify -- --firmware firmware/dist/release/firmware_en.hex --fast --pages 0
+Flashing firmware_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 0.7 s, fast part 0.7 s, 1 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_en.hex
+PASS: The library was stored correctly by either protocol (identical result).
+--- exit 0
+=== done 16:20:51

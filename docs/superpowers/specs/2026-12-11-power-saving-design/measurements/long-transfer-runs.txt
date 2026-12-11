@@ -1,0 +1,76 @@
+Full library with the old protocol on the board, 2026-12-11
+===========================================================
+
+Call: npm run transfer:verify -- --compatible --pages 248
+Signal: 248 data pages and 4 index pages with the old signals only, 191 to 195 s per run, a new random
+library every run. One version 2 board on a 3.34 V supply, laptop headphone output at full volume.
+The tool reads the index and a checksum of every page back and compares them with what the old protocol
+stores. "Index wrong" below means that the index page did not list the entries of the library.
+
+Firmware images
+  1.1          firmware/bench/reference/firmware_v1.1_en.hex, the published release image
+  1.2 first    build of firmware 1.2 whose main loop also slept between ADC interrupts during a transfer
+  1.2 awake    firmware 1.2 as released, whose main loop stays awake while the receiver is busy: the image
+               built at 15:27:34, which is byte for byte firmware/dist/release/firmware_en.hex
+
+Start     Firmware    Result  What the tool reported, and what else ran on the computer
+15:00     1.2 first   none    single run, time of its end; the tool said FAIL: index wrong, every data page
+                              as expected. It read only the first 60 bytes of the index then, too few for
+                              a library of this size, so this is no verdict on the transfer. The tool was
+                              corrected at 15:02 and has read the whole index since.
+15:06     1.2 first   FAIL    single run, time of its end; index wrong, pages 175-255 differ
+15:10:02  1.1         PASS    series 1, round 1
+15:13:38  1.2 first   FAIL    series 1, round 1; index wrong, no data page up to 153 differs, the rest of the
+                              list was not kept; simulations ran on the computer from 15:16:39 to 15:17:32
+15:17:16  1.1         FAIL    series 1, round 2; index right, page 152 differs, the list beyond page 173 was
+                              not kept; simulations ran on the computer from 15:19:13 to 15:19:35
+15:20:53  1.2 first   PASS    series 1, round 2
+15:24:32  1.1         PASS    series 1, round 3
+15:28:11  1.2 awake   PASS    series 1, round 3
+15:34:29  1.1         PASS    series 2 (--against, --runs 3), round 1; computer left alone from here on
+15:38     1.2 awake   PASS    series 2, round 1
+15:42     1.1         FAIL    series 2, round 2; index wrong, pages 76-255 differ
+15:45     1.2 awake   PASS    series 2, round 2
+15:49     1.1         PASS    series 2, round 3
+15:52     1.2 awake   PASS    series 2, round 3
+
+Series 1 was a script that called the tool six times and kept the first 400 characters of each verdict;
+series 2 is one call of the tool with --against. The times of series 2 after the first are estimates from
+the length of the runs.
+
+Totals
+  1.1          4 of 6 runs passed
+  1.2 first    1 of 3 runs with a verdict passed; the run of 15:00 has none
+  1.2 awake    4 of 4 runs passed
+
+Output of series 2, started 15:34:29, finished 15:55:52:
+
+Flashing firmware_v1.1_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 191.0 s, fast part 0.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the old protocol.
+Flashing firmware_v1.2_candidate.hex and waiting for it to boot
+Playing transfer 1 of 1: 192.0 s, fast part 0.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.2_candidate.hex]: The library was stored correctly by the old protocol.
+Flashing firmware_v1.1_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 194.6 s, fast part 0.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+FAIL [firmware_v1.1_en.hex]: The EEPROM does not hold the transferred library. The index page does not list the entries. Pages that differ from a transfer with the old protocol: 76-255.
+Flashing firmware_v1.2_candidate.hex and waiting for it to boot
+Playing transfer 1 of 1: 190.8 s, fast part 0.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.2_candidate.hex]: The library was stored correctly by the old protocol.
+Flashing firmware_v1.1_en.hex and waiting for it to boot
+Playing transfer 1 of 1: 191.8 s, fast part 0.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+PASS [firmware_v1.1_en.hex]: The library was stored correctly by the old protocol.
+Flashing firmware_v1.2_candidate.hex and waiting for it to boot
+Playing transfer 1 of 1: 192.8 s, fast part 0.0 s, 252 pages
+Reading the EEPROM back through the helper firmware
+Restoring firmware_v1.2_candidate.hex
+PASS [firmware_v1.2_candidate.hex]: The library was stored correctly by the old protocol.
+firmware_v1.2_candidate.hex (under test): 3 of 3 runs passed
+firmware_v1.1_en.hex (comparison): 2 of 3 runs passed
+
+firmware_v1.2_candidate.hex is byte for byte the image in firmware/dist/release/firmware_en.hex.
