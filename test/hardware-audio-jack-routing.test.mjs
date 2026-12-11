@@ -122,6 +122,99 @@ function findSchematicLabelAt(source, x, y) {
 }
 
 /**
+ * Round a schematic coordinate to the resolution KiCad stores, which also removes the floating-point noise of a sum.
+ *
+ * @param {number} value Coordinate in schematic units.
+ * @returns {number} Coordinate rounded to four decimals.
+ */
+function roundSchematicCoordinate(value) {
+    return Number(value.toFixed(4))
+}
+
+/**
+ * Return the placed schematic symbol block for a reference designator.
+ *
+ * @param {string} source KiCad schematic source text.
+ * @param {string} reference Reference designator to locate.
+ * @returns {string} Placed symbol s-expression block.
+ */
+function findSchematicSymbolByReference(source, reference) {
+    const referenceIndex = source.indexOf(`(property "Reference" "${reference}"`)
+    assert.notEqual(referenceIndex, -1, `expected ${reference} schematic symbol reference to exist`)
+
+    const symbolStart = source.lastIndexOf('(symbol', referenceIndex)
+    assert.notEqual(symbolStart, -1, `expected ${reference} to be inside a symbol block`)
+    return readSexprBlock(source, symbolStart)
+}
+
+/**
+ * Return the name and the sheet position of one pin of a placed schematic symbol.
+ *
+ * The position is derived from the symbol placement and the embedded library symbol instead of being written
+ * down, so a test cannot name one pin and look at the coordinate of another.
+ *
+ * @param {string} source KiCad schematic source text.
+ * @param {string} reference Reference designator of the placed symbol.
+ * @param {string} pinNumber Pin number to locate.
+ * @returns {{ name: string, x: number, y: number }} Pin name and connection point on the sheet.
+ */
+function findSchematicPin(source, reference, pinNumber) {
+    const symbol = findSchematicSymbolByReference(source, reference)
+    const placement = symbol.match(/\(lib_id "([^"]+)"\)\s+\(at (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)\)/)
+    assert.notEqual(placement, null, `expected ${reference} to have a library id and a position`)
+    // Only the plain placement is handled. Fail instead of guessing if the symbol is ever rotated or mirrored.
+    assert.equal(Number(placement[4]), 0, `expected ${reference} to be placed without rotation`)
+    assert.doesNotMatch(symbol, /\(mirror /, `expected ${reference} to be placed without mirroring`)
+
+    // KiCad embeds a symbol that differs from its library under a separate name and points to it with lib_name.
+    const libraryName = symbol.match(/\(lib_name "([^"]+)"\)/)?.[1] ?? placement[1]
+    const libraryStart = source.indexOf(`(symbol "${libraryName}"`)
+    assert.notEqual(libraryStart, -1, `expected the schematic to embed the library symbol ${libraryName}`)
+    const librarySymbol = readSexprBlock(source, libraryStart)
+
+    const numberIndex = librarySymbol.indexOf(`(number "${pinNumber}"`)
+    assert.notEqual(numberIndex, -1, `expected ${reference} to have a pin ${pinNumber}`)
+    const pin = readSexprBlock(librarySymbol, librarySymbol.lastIndexOf('(pin ', numberIndex))
+    const pinPosition = pin.match(/\(at (-?[\d.]+) (-?[\d.]+) /)
+    const pinName = pin.match(/\(name "([^"]*)"/)
+    assert.notEqual(pinPosition, null, `expected pin ${pinNumber} of ${reference} to have a position`)
+    assert.notEqual(pinName, null, `expected pin ${pinNumber} of ${reference} to have a name`)
+
+    return {
+        name: pinName[1],
+        x: roundSchematicCoordinate(Number(placement[2]) + Number(pinPosition[1])),
+        // Library symbols have their Y axis pointing up, the sheet has it pointing down.
+        y: roundSchematicCoordinate(Number(placement[3]) - Number(pinPosition[2]))
+    }
+}
+
+/**
+ * Return the far end of the one wire that starts or ends at a schematic coordinate.
+ *
+ * @param {string} source KiCad schematic source text.
+ * @param {number} x Wire end x coordinate in schematic units.
+ * @param {number} y Wire end y coordinate in schematic units.
+ * @returns {{ x: number, y: number }} Other end of the wire.
+ */
+function findSchematicWireEndFrom(source, x, y) {
+    const wireExpression = /\(wire\s+\(pts\s+\(xy (-?[\d.]+) (-?[\d.]+)\)\s+\(xy (-?[\d.]+) (-?[\d.]+)\)/g
+    const farEnds = []
+
+    for (const wireMatch of source.matchAll(wireExpression)) {
+        const [x1, y1, x2, y2] = wireMatch.slice(1).map(Number)
+
+        if (x1 === x && y1 === y) {
+            farEnds.push({ x: x2, y: y2 })
+        } else if (x2 === x && y2 === y) {
+            farEnds.push({ x: x1, y: y1 })
+        }
+    }
+
+    assert.equal(farEnds.length, 1, `expected exactly one wire to end at ${x},${y}`)
+    return farEnds[0]
+}
+
+/**
  * Verify that the mounted audio jack keeps the transfer input and source ground electrically referenced.
  */
 test('audio jack footprint connects the routed input contact and sleeve ground', () => {
@@ -132,9 +225,25 @@ test('audio jack footprint connects the routed input contact and sleeve ground',
 })
 
 /**
- * Verify that the schematic routes the audio input label to the ATtiny ADC6 pin used by firmware.
+ * Verify that schematic and layout agree on the nets of the audio input pin and of the last matrix column pin.
  */
-test('schematic routes audio input to ATtiny PA0 ADC6', () => {
-    assert.equal(findSchematicLabelAt(schematicSource, 262.89, 218.44), 'AVR_AUDIO_IN')
-    assert.equal(findSchematicLabelAt(schematicSource, 275.59, 142.24), 'C8')
+test('schematic and layout route the audio input to ATtiny PA0 (ADC6) and matrix column 8 to PD7', () => {
+    const microcontroller = findFootprintByReference(pcbSource, 'U2')
+    // Pins of the TQFP-32 package. The modem samples ADC6, which is PA0; the display drives all of port D, PD7 included.
+    const expectedPins = [
+        { number: '19', name: 'PA0', label: 'AVR_AUDIO_IN' },
+        { number: '11', name: 'PD7', label: 'C8' }
+    ]
+
+    for (const expected of expectedPins) {
+        const pin = findSchematicPin(schematicSource, 'U2', expected.number)
+        // Each pin has a short wire with the net label at its far end.
+        const labelPosition = findSchematicWireEndFrom(schematicSource, pin.x, pin.y)
+        const label = findSchematicLabelAt(schematicSource, labelPosition.x, labelPosition.y)
+
+        assert.equal(pin.name, expected.name, `name of U2 pin ${expected.number}`)
+        assert.equal(label, expected.label, `schematic label at ${expected.name}`)
+        // The layout stores the net of a label on the root sheet with the sheet path in front.
+        assert.equal(findPadNet(findPad(microcontroller, expected.number)), `/${expected.label}`, `layout net at U2 pad ${expected.number}`)
+    }
 })

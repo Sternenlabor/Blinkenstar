@@ -145,5 +145,5 @@ Browser (web editor dev server, the same audio path): a complete transfer to fir
 
 ## Follow-Ups
 
-- Correct the two swapped net labels at the microcontroller in the schematic (audio input and matrix column 8), see the design note.
+- Done on 2026-12-11: the two swapped net labels at the microcontroller in the schematic (audio input and matrix column 8) are corrected and the schematic PDF is exported again, see the design note. The layout and the fabrication outputs are unchanged.
 - Trim `debugwire` and `diaglog` if they are still needed, or remove them.

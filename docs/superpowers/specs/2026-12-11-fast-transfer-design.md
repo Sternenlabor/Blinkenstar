@@ -180,7 +180,7 @@ The fast signal works at a fifth of the level the original one needs and is play
 - One board, one audio source. Phones and tablets as senders were not tested with the fast signal; if their output distorts it too much, the original signal that follows still delivers the library.
 - Supply noise on coin cells is modelled, not measured.
 - `jp1debug` links again but was not run on a board.
-- The schematic and the layout disagree about two net names at the microcontroller: the layout, the firmware and the built boards have the audio input on PA0 (ADC6, pin 19) and matrix column 8 on PD7 (pin 11); the schematic has the two labels the other way round. The schematic should be corrected; nothing changes on the board.
+- Resolved on 2026-12-11: the schematic and the layout disagreed about two net names at the microcontroller. The layout, the firmware and the built boards have the audio input on PA0 (ADC6, pin 19) and matrix column 8 on PD7 (pin 11); the schematic had carried the two labels the other way round since 2026-05-24. The labels are swapped back. The netlist of the schematic differs from the previous one in these two pins only, the electrical rules check reports the same as before, and KiCad's comparison of schematic and layout no longer lists the two pads. `test/hardware-audio-jack-routing.test.mjs` had pinned the swapped labels by their coordinates; it now finds the labels through the pins of the symbol and compares them with the pads of the layout. The schematic PDF was exported again. Nothing changes on the board, so Gerber files, production data and BOM stay as they are.
 
 ## Material
 

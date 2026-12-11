@@ -24,6 +24,12 @@ These directories contain generated outputs, release snapshots, or historical ba
 Do not hand-edit those files unless the task is specifically about inspecting an exported artifact.
 Regenerate them from the KiCad sources when a hardware release is prepared.
 
+[`Blinkenstar.pdf`](../hardware/Blinkenstar/Blinkenstar.pdf) is the PDF export of the schematic. Export it again whenever the schematic changes, from the repository root with the `kicad-cli` of the KiCad version that wrote the schematic (KiCad 10; on macOS the binary is `/Applications/KiCad/KiCad.app/Contents/MacOS/kicad-cli`):
+
+```bash
+kicad-cli sch export pdf --no-background-color -o hardware/Blinkenstar/Blinkenstar.pdf hardware/Blinkenstar/Blinkenstar.kicad_sch
+```
+
 ## Supporting Assets
 
 Other useful hardware-side directories:
