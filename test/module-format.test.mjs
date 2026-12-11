@@ -37,6 +37,7 @@ test('package scripts target .mjs entry points', () => {
     assert.equal(packageJson.scripts['flash:auto'], 'node scripts/auto-flash.mjs')
     assert.equal(packageJson.scripts['transfer:verify'], 'node scripts/verify-transfer.mjs')
     assert.equal(packageJson.scripts['transfer:simulate'], 'node scripts/simulate-transfer.mjs')
+    assert.equal(packageJson.scripts['power:simulate'], 'node scripts/simulate-power.mjs')
     assert.equal(packageJson.scripts['adc:capture'], 'node scripts/capture-adc.mjs')
     assert.equal(packageJson.scripts['matrix:shots'], 'node scripts/matrix-shots.mjs')
     assert.equal(packageJson.scripts['library:read'], 'node scripts/read-library.mjs')
@@ -64,7 +65,7 @@ test('transfer bench entry points print their usage with --help', () => {
     const repoRoot = path.join(__dirname, '..')
     const packageJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'package.json'), 'utf8'))
 
-    for (const name of ['transfer:test', 'transfer:verify', 'transfer:simulate', 'library:read', 'adc:capture', 'matrix:shots']) {
+    for (const name of ['transfer:test', 'transfer:verify', 'transfer:simulate', 'power:simulate', 'library:read', 'adc:capture', 'matrix:shots']) {
         const [, script] = packageJson.scripts[name].split(' ')
         // No programmer, phone or audio device may be needed to read the usage text.
         const result = spawnSync(process.execPath, [script, '--help'], {

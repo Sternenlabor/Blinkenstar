@@ -8,6 +8,7 @@
         "transfer:test": "node scripts/play-transfer-once.mjs",
         "transfer:verify": "node scripts/verify-transfer.mjs",
         "transfer:simulate": "node scripts/simulate-transfer.mjs",
+        "power:simulate": "node scripts/simulate-power.mjs",
         "library:read": "node scripts/read-library.mjs",
         "adc:capture": "node scripts/capture-adc.mjs",
         "matrix:shots": "node scripts/matrix-shots.mjs",
@@ -15,5 +16,8 @@
     },
     "dependencies": {
         "speaker": "^0.5.5"
+    },
+    "devDependencies": {
+        "avr8js": "^0.21.1"
     }
 }
