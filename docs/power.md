@@ -199,4 +199,12 @@ Board model, 2026-12-11, `firmware/dist/release/firmware_en.hex` against `firmwa
 | Switched off: MCU and audio input | 0.49 mA | 0.2 µA |
 | Behaviour in all five scenarios | reference | the same |
 
+The three checks on the board:
+
+| Check | State |
+| --- | --- |
+| Transfers | run on 2026-12-11: every call of the bench table passed, and in turns with firmware 1.1 both images passed three runs of three |
+| Off and on by hand | works, tried on 2026-12-12 with the released image of firmware 1.3, which has the same code for sleeping, switching off and waking |
+| Supply current | not measured |
+
 The measurements on the board and the reasons behind the design are in the [design note](./superpowers/specs/2026-12-11-power-saving-design.md).

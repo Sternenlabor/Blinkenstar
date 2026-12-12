@@ -140,8 +140,8 @@ One more run with the first build, the first of the day, has no verdict: the ben
 ## Limits And Open Points
 
 - No current was measured. The milliamperes come from the datasheet and the schematic; the shares of time come from the model. A multimeter in series with the cell would settle the off state: about 0.5 mA with firmware 1.1, about 1 µA with firmware 1.2.
-- Off and on with both buttons was run in the model, not yet by hand on a board with firmware 1.2.
-- One board, one audio source, one day.
+- Off and on with both buttons was run in the model. By hand it was tried after the release, on 2026-12-12, on the bench board, and works. That board had been read out the evening before and carried the released image of firmware 1.3, which differs from firmware 1.2 in the font, the glyph lookup and the built-in texts; the code that sleeps, switches off and wakes is the same.
+- The transfers were measured on one board, with one audio source, on one day.
 - The long transfer with the old protocol is marginal on this bench with every firmware version. Boards with firmware 1.1 or later do not depend on it: they take the fast signal, which carries a checksum and is sent twice.
 - While the board is on, the LEDs draw several times what the MCU draws. The saving of about 1.3 mA is a few percent of the whole; the saving in the off state is what changes how long a cell lasts.
 - `release-liion` gets the off state and the start-up changes but not the sleeping main loop.
